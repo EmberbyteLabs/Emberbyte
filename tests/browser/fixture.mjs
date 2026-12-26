@@ -10,7 +10,7 @@ async function start(data, peers = [], extra = {}) {
   const child = spawn(process.execPath, ['--experimental-sqlite', 'build/node/main.js'], {
     env: {
       PORT: '0', EMBER_HOST: '127.0.0.1', EMBER_DATA: data,
-      EMBER_PEERS: peers.join(','), EMBER_SYNC_MS: '1000', ...extra
+      EMBER_NETWORK: 'local', EMBER_PEERS: peers.join(','), EMBER_SYNC_MS: '1000', ...extra
     },
     stdio: ['ignore', 'pipe', 'inherit']
   })

@@ -62,6 +62,8 @@ Records are encrypted before storage and authenticated against the node ID and r
 - **Node full** means the batch exceeding the limit was rolled back. Existing records remain readable. Check disk capacity, raise `EMBER_LIMIT` and restart if appropriate. Old posts are not automatically deleted.
 - **Nearby pairing** needs both pages in the foreground on a reachable local network. Guest Wi-Fi can isolate devices and some browsers restrict local connections. Try public file transfer if needed.
 
+A node’s `nodeId` identifies its sync cursor. Signatures distinguish local records (v1) from the shared forum `emberbyte-main-v1` (v2). Browser keys, aliases and queues are separate. Browsers, nodes and file imports reject mixed records. Keep the original data directory. Renaming a file cannot migrate signatures.
+
 For read-only diagnostics, visit `/api/v1/info` and `/api/v1/events?after=0`. Cursors are specific to one node. Verify signatures on every record. IDs and counts alone do not prove integrity.
 
 ## Rate limits and retries

@@ -3,6 +3,7 @@ import {
   ArrowLeft, Bookmark, ChevronDown, ChevronRight, Clock3, Flame, Info, Languages, MessageSquareText,
   Network, Plus, QrCode, RefreshCw, Search, SquarePen, X
 } from 'lucide-react'
+import type { ForumId } from '../shared/forum.js'
 import { topics, type Entry, type Topic } from '../shared/events.js'
 import { ranked, threadsOf } from '../shared/threads.js'
 import logo from '../assets/emberbyte.png'
@@ -23,8 +24,8 @@ function postId() {
   return /^#\/post\/([A-Za-z0-9_-]{43})$/.exec(location.hash)?.[1]
 }
 
-export function App() {
-  const forum = useForum()
+export function App({forumId}: {forumId: ForumId}) {
+  const forum = useForum(forumId)
   const offline = useOffline()
   const [language, setLanguage] = usePreference<'zh' | 'en'>('language', 'zh')
   const t = language === 'zh' ? zh : en

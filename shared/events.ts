@@ -1,4 +1,6 @@
-/** The v1 wire format. Only public data ever leaves a browser. */
+import { LOCAL, PUBLIC, eventVersion, type ForumId } from './forum.js'
+
+/** v1 is local. v2 signs the shared public forum into every action. */
 export const topics = ['general', 'community', 'tech', 'help', 'ideas'] as const
 export type Topic = typeof topics[number]
 export type Content =
@@ -7,7 +9,7 @@ export type Content =
   | { kind: 'like' | 'unlike'; target: string }
 
 interface Header {
-  version: 1
+  version: 1 | 2
   author: string
   alias: string
   created: number
@@ -68,7 +70,7 @@ export function validAlias(value: unknown): value is string {
 }
 
 function valid(data: Header & Content, now: number) {
-  if (data.version !== 1 || typeof data.author !== 'string' || !idPattern.test(data.author) ||
+  if ((data.version !== 1 && data.version !== 2) || typeof data.author !== 'string' || !idPattern.test(data.author) ||
       !validAlias(data.alias) || !Number.isSafeInteger(data.created) ||
       data.created < 1 || data.created > now + 300_000) return false
   if (data.kind === 'post') return supportedTopics.has(data.topic) &&
@@ -80,7 +82,9 @@ function valid(data: Header & Content, now: number) {
 
 // Fixed order and a domain label keep signatures independent of JSON object key order.
 function payload(data: Header & Content) {
-  const fields = ['emberbyte/forum', data.version, data.author, data.alias, data.created, data.kind]
+  const fields: (string | number)[] = ['emberbyte/forum', data.version]
+  if (data.version === 2) fields.push(PUBLIC)
+  fields.push(data.author, data.alias, data.created, data.kind)
   if (data.kind === 'post') fields.push(data.topic, data.title, data.body)
   else {
     fields.push(data.target)
@@ -89,8 +93,8 @@ function payload(data: Header & Content) {
   return utf8.encode(JSON.stringify(fields))
 }
 
-export async function sign(identity: Identity | SessionIdentity, alias: string, content: Content, created = Date.now()): Promise<Entry> {
-  const data = { ...content, version: 1 as const, author: identity.author, alias, created }
+export async function sign(identity: Identity | SessionIdentity, alias: string, content: Content, created = Date.now(), forum: ForumId = LOCAL): Promise<Entry> {
+  const data = { ...content, version: eventVersion(forum), author: identity.author, alias, created }
   if (!valid(data, Date.now())) throw new Error('Invalid event fields')
   const bytes = payload(data)
   const id = await digest(bytes)
@@ -120,11 +124,11 @@ export async function verify(input: unknown, now = Date.now()): Promise<Entry | 
 }
 
 export const batchSize = 24
-export async function verifyBatch(input: unknown): Promise<Entry[]> {
+export async function verifyBatch(input: unknown, forum?: ForumId): Promise<Entry[]> {
   if (!Array.isArray(input) || input.length > batchSize) throw new Error('Invalid batch size')
   const checked = await Promise.all(input.map(event => verify(event)))
   return checked.map(event => {
-    if (!event) throw new Error('Invalid signed event')
+    if (!event || (forum && event.version !== eventVersion(forum))) throw new Error('Invalid signed event or forum')
     return event
   })
 }

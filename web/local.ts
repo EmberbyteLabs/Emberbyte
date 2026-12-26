@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { batchSize, newIdentity, temporaryIdentity, verify, verifyBatch, type Entry, type Identity } from '../shared/events.js'
+import { LOCAL, PUBLIC, eventVersion, type ForumId } from '../shared/forum.js'
 import { Limited, deliver } from '../shared/limits.js'
 import { localRoom } from '../shared/invite.js'
 import { NetworkError, nodeInfo, pull, push } from '../shared/network.js'
@@ -12,9 +13,33 @@ interface LocalSchema extends DBSchema {
 }
 
 export type ForumDB = IDBPDatabase<LocalSchema>
-export async function openForum(name = 'emberbyte-v1') {
+const scopes = new WeakMap<ForumDB, ForumId>()
+function scope(db: ForumDB) {
+  const id = scopes.get(db)
+  if (!id) throw new Error('Forum database not initialized')
+  return id
+}
+
+// Ask before touching a key or queue. A cached selection only enables offline use.
+// Every later exchange checks the scope again, including after a node restart.
+export async function selectForum() {
+  const key = 'ember:forum:' + (localRoom() ?? '')
+  let current: ForumId
+  try {
+    current = (await nodeInfo(location.origin)).forum
+  } catch {
+    const known = localStorage.getItem(key)
+    if (known !== PUBLIC && known !== LOCAL) throw new Error('Cannot identify forum')
+    return known
+  }
+  try { localStorage.setItem(key, current) } catch { /* Online use only */ }
+  return current
+}
+
+export async function openForum(name = 'emberbyte-v1', forum: ForumId = LOCAL) {
   const room = localRoom()
-  const db = await openDB<LocalSchema>(room ? name + ':room:' + room : name, 1, {
+  const base = (forum === PUBLIC ? PUBLIC + ':' : '') + name
+  const db = await openDB<LocalSchema>(room ? base + ':room:' + room : base, 1, {
     upgrade(store) {
       store.createObjectStore('keys')
       store.createObjectStore('records', {keyPath:'id'})
@@ -22,7 +47,8 @@ export async function openForum(name = 'emberbyte-v1') {
       store.createObjectStore('cursors')
     }
   })
-  if (room) return {db, ...await temporaryIdentity(room), temporary:true}
+  scopes.set(db,forum)
+  if (room) return {db, ...await temporaryIdentity(forum === PUBLIC ? PUBLIC + ':' + room : room), temporary:true}
   let registered = false
   let identity = await db.get('keys', 'me')
   if (!identity) {
@@ -45,7 +71,7 @@ export async function readAll(db: ForumDB) {
   const valid: Entry[] = []
   for (let i = 0; i < records.length; i += 64) {
     const page = await Promise.all(records.slice(i, i + 64).map(value => verify(value)))
-    for (const entry of page) if (entry) valid.push(entry)
+    for (const entry of page) if (entry && entry.version === eventVersion(scope(db))) valid.push(entry)
   }
   return valid
 }
@@ -69,7 +95,7 @@ async function save(db: ForumDB, events: Entry[], checkpoint?: [string, number])
 export async function enqueue(db: ForumDB, events: Entry[]) {
   const verified: Entry[] = []
   for (let i = 0; i < events.length; i += batchSize) {
-    verified.push(...await verifyBatch(events.slice(i, i + batchSize)))
+    verified.push(...await verifyBatch(events.slice(i, i + batchSize),scope(db)))
   }
   return save(db, verified)
 }
@@ -93,6 +119,7 @@ export async function importBundle(db: ForumDB, file: Blob) {
 
 export async function syncOnce(db: ForumDB, origin: string, active = () => true, retryAt = 0) {
   const info = await nodeInfo(origin)
+  if (info.forum !== scope(db)) throw new Error('Different forum, reload required')
   let cursor = await db.get('cursors', info.nodeId) ?? 0
   if (cursor > info.count) cursor = 0
   const added: Entry[] = []
@@ -104,7 +131,8 @@ export async function syncOnce(db: ForumDB, origin: string, active = () => true,
     const batch = full || limitedUntil ? [] : await db.getAll('pending', undefined, batchSize)
     if (batch.length && active()) {
       try {
-        const delivery = await deliver(batch,rows=>push(origin,info.nodeId,rows))
+        const safe = await verifyBatch(batch,info.forum)
+        const delivery = await deliver(safe,rows=>push(origin,info.nodeId,rows))
         const tx = db.transaction('pending', 'readwrite')
         for (const event of batch.slice(0,delivery.count)) await tx.store.delete(event.id)
         await tx.done
@@ -119,7 +147,7 @@ export async function syncOnce(db: ForumDB, origin: string, active = () => true,
     if ((cursor < info.count || more) && active()) {
       const page = await pull(origin, info.nodeId, cursor)
       if (page.cursor === cursor && cursor < info.count) throw new Error('Stalled node')
-      const verified = await verifyBatch(page.events)
+      const verified = await verifyBatch(page.events,info.forum)
       added.push(...await save(db, verified, [info.nodeId, page.cursor]))
       cursor = page.cursor
       more = page.more

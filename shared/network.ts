@@ -1,9 +1,11 @@
+import { LOCAL, PUBLIC, type ForumId } from './forum.js'
 import { localRoom } from './invite.js'
 import { Limited } from './limits.js'
 import { batchSize, type Entry } from './events.js'
 
 export interface NodeInfo {
   version: 1
+  forum: ForumId
   nodeId: string
   count: number
   peers: { configured: number; online: number }
@@ -26,7 +28,10 @@ async function request(origin: string, path: string, events?: Entry[]) {
     const room = localRoom()
     const headers = new Headers()
     if (room && origin === location.origin) headers.set('X-Emberbyte-Room',room)
-    if (events) headers.set('Content-Type','application/json')
+    if (events) {
+      headers.set('Content-Type','application/json')
+      if (events[0]?.version === 2) headers.set('X-Emberbyte-Forum',PUBLIC)
+    }
     const response = await fetch(origin + '/api/v1/' + path, {
       headers,
       signal: controller.signal, redirect: 'error', cache: 'no-store', credentials: 'same-origin',
@@ -69,6 +74,8 @@ export async function nodeInfo(origin: string): Promise<NodeInfo> {
   if (info?.version !== 1 || typeof info.nodeId !== 'string' ||
       !/^[a-f0-9-]{36}$/.test(info.nodeId) || !natural(info.count) ||
       !natural(info.peers?.online) || !natural(info.peers?.configured)) throw new Error('Invalid node')
+  if (info.forum === undefined) info.forum = LOCAL
+  if (info.forum !== LOCAL && info.forum !== PUBLIC) throw new Error('Unknown forum')
   return info
 }
 

@@ -1,5 +1,6 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Desktop } from './desktop.js'
+import { PUBLIC } from '../shared/forum.js'
 import { Limited } from '../shared/limits.js'
 import { CapacityError, type Store } from './store.js'
 
@@ -55,7 +56,7 @@ export function createHandler({store, serveApp, peers, invite, desktop, allow}: 
       }
       if (path === '/api/v1/info' && req.method === 'GET') {
         return json(res, 200, {
-          version: 1, nodeId: store.id, count: store.count, invite, ...desktop?.info(req),
+          version: 1, forum: store.forum, nodeId: store.id, count: store.count, invite, ...desktop?.info(req),
           peers: peers?.() ?? { configured: 0, online: 0 }
         })
       }
@@ -72,6 +73,10 @@ export function createHandler({store, serveApp, peers, invite, desktop, allow}: 
         if (req.headers['content-type']?.split(';')[0]?.trim() !== 'application/json') {
           req.resume()
           return json(res, 415, {error:'json_required'})
+        }
+        if (store.forum === PUBLIC && req.headers['x-emberbyte-forum'] !== PUBLIC) {
+          req.resume()
+          return json(res, 409, {error:'forum_mismatch'})
         }
         const source = req.socket.remoteAddress || 'unknown'
         store.ingress.request(source)

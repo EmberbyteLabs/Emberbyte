@@ -17,6 +17,7 @@ type Checkpoint = { nodeId: string; received: number; sent: number }
 
 export async function exchange(store: Store, origin: string) {
   const info = await nodeInfo(origin)
+  if (info.forum !== store.forum) throw new Error('Different forum')
   if (info.nodeId === store.id) throw new Error('Already local')
   const key = 'peer:' + origin
   const row = store.db.prepare('SELECT value FROM settings WHERE key=?').get(key)

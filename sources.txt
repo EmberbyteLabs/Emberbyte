@@ -40,6 +40,7 @@ scripts/build-source.mjs
 scripts/build-worker.mjs
 scripts/package.mjs
 shared/events.ts
+shared/forum.ts
 shared/invite.ts
 shared/limits.ts
 shared/network.ts
@@ -57,6 +58,7 @@ tests/browser/source.spec.mjs
 tests/browser/update.spec.mjs
 tests/desktop.test.mjs
 tests/events.test.mjs
+tests/forum.test.mjs
 tests/invite.test.mjs
 tests/limits.test.mjs
 tests/local.test.mjs

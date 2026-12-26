@@ -1,5 +1,6 @@
 import { randomUUID, type KeyObject } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { LOCAL, type ForumId } from '../shared/forum.js'
 import { Ingress } from './limits.js'
 import { storageKey, seal, unseal } from './storage-key.js'
 import { batchSize, verifyBatch, type Entry } from '../shared/events.js'
@@ -14,7 +15,7 @@ export class Store {
 
   private readonly key: KeyObject
 
-  constructor(file: string, private readonly maxEntries = 20000, keyFile?: string) {
+  constructor(file: string, private readonly maxEntries = 20000, keyFile?: string, readonly forum: ForumId = LOCAL) {
     this.key = storageKey(file, keyFile)
     this.db = new DatabaseSync(file)
     this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL')
@@ -25,12 +26,17 @@ export class Store {
     this.db.prepare("INSERT OR IGNORE INTO settings VALUES ('id', ?)").run(randomUUID())
     this.id = this.db.prepare("SELECT value FROM settings WHERE key='id'").get()!.value as string
     try {
+      const scope = this.db.prepare("SELECT value FROM settings WHERE key='forum'").get()
       const check = this.db.prepare("SELECT value FROM settings WHERE key='storage-v1'").get()
+      // Unmarked legacy stores must never become public, even if the file was renamed.
+      const markerText = forum === LOCAL ? 'emberbyte' : 'emberbyte/' + forum
       if (check) {
-        if (unseal(this.key, this.id, 'storage-v1', check.value) !== 'emberbyte') throw new Error()
+        if ((scope?.value ?? LOCAL) !== forum ||
+            unseal(this.key, this.id, 'storage-v1', check.value) !== markerText) throw new Error()
       } else {
         if (this.count) throw new Error()
-        const marker = seal(this.key, this.id, 'storage-v1', 'emberbyte')
+        const marker = seal(this.key, this.id, 'storage-v1', markerText)
+        this.db.prepare("INSERT INTO settings VALUES ('forum', ?)").run(forum)
         this.db.prepare("INSERT INTO settings VALUES ('storage-v1', ?)").run(marker)
       }
     } catch {
@@ -52,7 +58,7 @@ export class Store {
   }
 
   async merge(input: unknown, source?: string) {
-    const events = await verifyBatch(input)
+    const events = await verifyBatch(input,this.forum)
     const insert = this.db.prepare('INSERT INTO events(id, data) VALUES (?, ?) ON CONFLICT(id) DO NOTHING')
     this.db.exec('BEGIN IMMEDIATE')
     try {

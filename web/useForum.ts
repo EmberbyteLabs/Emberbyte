@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { sign, type Content, type Entry } from '../shared/events.js'
+import { LOCAL, PUBLIC, type ForumId } from '../shared/forum.js'
 import { checkDraft } from '../shared/limits.js'
 import { localRoom } from '../shared/invite.js'
 import { NetworkError, type NodeInfo } from '../shared/network.js'
@@ -8,7 +9,7 @@ import { enqueue, importBundle, openForum, readAll, syncOnce } from './local.js'
 type Session = Awaited<ReturnType<typeof openForum>>
 type Phase = 'loading' | 'online' | 'offline' | 'full' | 'paused' | 'limited' | 'expired' | 'error'
 
-export function useForum() {
+export function useForum(forumId: ForumId) {
   const [session, setSession] = useState<Session>()
   const [records, setRecords] = useState<Entry[]>([])
   const [pending, setPending] = useState(new Set<string>())
@@ -16,10 +17,10 @@ export function useForum() {
   const [phase, setPhase] = useState<Phase>('loading')
   const [syncing, setSyncing] = useState(false)
   const [lastSync, setLastSync] = useState<number>()
-  const [paused, setPaused] = usePreference('offline', false)
-  const [nickname, setNickname] = usePreference('name', '')
-  const [saved, setSaved] = usePreference<string[]>('saved', [])
-  const [muted, setMuted] = usePreference<string[]>('muted', [])
+  const [paused, setPaused] = usePreference('offline', false, forumId)
+  const [nickname, setNickname] = usePreference('name', '', forumId)
+  const [saved, setSaved] = usePreference<string[]>('saved', [], forumId)
+  const [muted, setMuted] = usePreference<string[]>('muted', [], forumId)
   const enabled = useRef(!paused)
   enabled.current = !paused
   const channel = useRef<BroadcastChannel | null>(null)
@@ -44,18 +45,18 @@ export function useForum() {
   useEffect(() => {
     let current: Session | undefined
     alive.current = true
-    openForum().then(async opened => {
+    openForum(undefined,forumId).then(async opened => {
       if (!alive.current) return opened.db.close()
       current = opened
       await refresh(opened, true)
       setSession(opened)
       if ('BroadcastChannel' in window) {
-        channel.current = new BroadcastChannel('emberbyte-records')
+        channel.current = new BroadcastChannel('emberbyte-records:' + opened.db.name)
         channel.current.onmessage = () => { void refresh(opened, true) }
       }
     }).catch(() => setPhase('error'))
     return () => { alive.current = false; current?.db.close(); channel.current?.close() }
-  }, [refresh])
+  }, [refresh,forumId])
 
   const sync = useCallback(async () => {
     if (!session || paused) return
@@ -120,7 +121,7 @@ export function useForum() {
     if (phase === 'expired') throw new NetworkError(403)
     checkDraft(records,who,content)
     lastWrite.current = Math.max(Date.now(), lastWrite.current + 1)
-    const event = await sign(session.identity, alias, content, lastWrite.current)
+    const event = await sign(session.identity, alias, content, lastWrite.current,forumId)
     await added(await enqueue(session.db, [event]))
     return event
   }
@@ -133,7 +134,7 @@ export function useForum() {
   }
 
   return {
-    temporary: !!session?.temporary, registered: !!session?.registered, records, pending, alias, who, info, syncing, lastSync, saved, muted,
+    forumId, temporary: !!session?.temporary, registered: !!session?.registered, records, pending, alias, who, info, syncing, lastSync, saved, muted,
     phase: paused && session && phase !== 'expired' ? 'paused' as const : phase, paused,
     setNickname, setPaused: (value: boolean) => {
       enabled.current = !value
@@ -154,8 +155,8 @@ function toggle(list: string[], value: string) {
   return list.includes(value) ? list.filter(item => item !== value) : [...list, value]
 }
 
-export function usePreference<T>(key: string, initial: T) {
-  const storageKey = 'ember:' + (localRoom() ? localRoom() + ':' : '') + key
+export function usePreference<T>(key: string, initial: T, forumId: ForumId = LOCAL) {
+  const storageKey = 'ember:' + (forumId === PUBLIC ? PUBLIC + ':' : '') + (localRoom() ? localRoom() + ':' : '') + key
   const [value, setValue] = useState<T>(() => {
     try { return JSON.parse(localStorage.getItem(storageKey) ?? 'null') ?? initial }
     catch { return initial }
