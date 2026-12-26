@@ -9,10 +9,10 @@ import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { connect, forum, newKey, preimage, signEvent, verifyEvent } from '../protocol/client.mjs'
 import { LOCAL, PUBLIC } from '../build/shared/forum.js'
-import { verify, verifyBatch, newIdentity, sign } from '../build/shared/events.js'
+import { verify, verifyBatch, newIdentity, sign, topics, batchSize } from '../build/shared/events.js'
 import { threadsOf } from '../build/shared/threads.js'
-import { recordKind, validEnvelope } from '../build/shared/envelope.js'
-import { inspectRelease } from '../build/shared/release.js'
+import { recordKind, releaseKind, validEnvelope } from '../build/shared/envelope.js'
+import { inspectRelease, maxPackage, publisher } from '../build/shared/release.js'
 import { createNode } from '../build/node/server.js'
 import { Store } from '../build/node/store.js'
 import { connectRelays } from '../build/node/relays.js'
@@ -153,4 +153,33 @@ test('an untrusted node cannot advance an invalid page or issue a mismatched rec
   await assert.rejects(client.send([events[0]]))
   response = {nodeId,added:2}
   await assert.rejects(client.send([events[0]]))
+})
+
+test('the published interface resolves offline and agrees with protocol constants and examples', () => {
+  const api = JSON.parse(readFileSync(new URL('../protocol/openapi.json',import.meta.url)))
+  const {$schema,...event} = JSON.parse(readFileSync(new URL('../protocol/event.schema.json',import.meta.url)))
+  assert.equal($schema,'https://json-schema.org/draft/2020-12/schema')
+  assert.equal(api.openapi,'3.1.0')
+  const {schemas} = api.components
+  assert.deepEqual(schemas.Event,event)
+  assert.equal(event.properties.version.const,2)
+  assert.deepEqual(event.properties.topic.enum,topics)
+  assert.equal(schemas.PostBatch.properties.events.maxItems,batchSize)
+  assert.equal(schemas.Page.properties.events.maxItems,batchSize)
+  assert.equal(schemas.ReleaseProof.properties.pubkey.const,publisher)
+  assert.equal(schemas.ReleaseProof.properties.kind.const,releaseKind)
+  assert.equal(schemas.ReleaseContent.properties.bytes.maximum,maxPackage)
+  assert.equal(schemas.RecordEnvelope.properties.kind.const,recordKind)
+  assert.equal(schemas.RecordEnvelope.properties.tags.prefixItems[0].prefixItems[1].const,PUBLIC)
+  assert.equal(api.paths['/api/v1/events'].post.parameters.find(p=>p.name==='X-Emberbyte-Forum').schema.const,PUBLIC)
+  assert.ok(api.paths['/api/v1/events'].post.responses[429].headers['Emberbyte-Retry-Prefix'])
+  for (const [,target] of JSON.stringify(api).matchAll(/"\$ref":"([^"]+)"/g)) {
+    assert.match(target,/^#\//)
+    assert.ok(target.slice(2).split('/').reduce((value,key)=>value?.[key],api))
+  }
+  for (const name of ['forum-sync','forum-sync-en']) {
+    const source = readFileSync(new URL('../figures/'+name+'.mmd',import.meta.url),'utf8')
+    const wrapper = readFileSync(new URL('../figures/'+name+'.md',import.meta.url),'utf8')
+    assert.ok(wrapper.includes('```mermaid\n'+source+'```'))
+  }
 })

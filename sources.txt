@@ -17,6 +17,12 @@ docs/node.en.md
 docs/node.zh.md
 docs/relay.en.png
 docs/relay.zh.png
+figures/forum-sync-en.md
+figures/forum-sync-en.mmd
+figures/forum-sync-en.png
+figures/forum-sync.md
+figures/forum-sync.mmd
+figures/forum-sync.png
 index.html
 node/auto.ts
 node/checkpoint.ts
@@ -45,7 +51,12 @@ package.json
 playwright.config.mjs
 protocol/README.en.md
 protocol/README.md
+protocol/check_schema.py
 protocol/client.mjs
+protocol/event.schema.json
+protocol/openapi.json
+protocol/spec.en.md
+protocol/spec.md
 protocol/vectors.json
 protocol/verify.py
 public/app.webmanifest

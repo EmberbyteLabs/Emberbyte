@@ -4,6 +4,13 @@
 
 用自己的界面读帖、写一个独立节点，或者只实现离线验签，都可以从这里开始。默认广场为 `emberbyte-main-v1`。浏览器、桌面程序和第三方客户端可以共用同一批公开记录。每台节点分别保存副本，记录的 ID 和作者签名跨节点保持不变。
 
+| 想做什么 | 从哪里开始 |
+| --- | --- |
+| 写自己的阅读器或发帖应用 | [通信协议第 1–3 节](spec.md) · [OpenAPI 3.1](openapi.json) · [JSON Schema](event.schema.json) |
+| 运行兼容节点或中继 | [消息时序图](../figures/forum-sync.md) · [节点复制和中继](spec.md#4-节点复制和开放中继) · [本机中继实现](../tests/relay.mjs) |
+| 做离线交换、手机客户端或新排序 | [合并与排序](spec.md#5-合并讨论与热度) · [文件、二维码和 WebRTC](spec.md#6-扫码文件与附近直连) |
+| 独立分发定制版 | [软件更新链路](spec.md#7-软件公告下载与安装) · [兼容性与扩展](spec.md#8-兼容性与扩展) |
+
 ## 先在本机验证
 
 从仓库根目录运行。第一条命令只需 Node.js 22.12+ 和本目录的两个文件 `client.mjs`、`vectors.json`。它不会联网。
@@ -12,7 +19,7 @@
 node protocol/client.mjs
 ```
 
-预期结果为 `Verified 4 records and rejected 7 invalid samples offline.`。要从另一种语言核对原始字节，可在装有 `cryptography` 的 Python 3.10+ 环境运行 `python3 protocol/verify.py`。这两个示例均独立于论坛源码。
+预期结果为 `Verified 4 records and rejected 7 invalid samples offline.`。要从另一种语言核对原始字节，可在装有 `cryptography` 的 Python 3.10+ 环境运行 `python3 protocol/verify.py`。这两个示例均独立于论坛源码。另可在装有 `jsonschema` 和 `openapi-spec-validator` 的环境中运行 `python3 protocol/check_schema.py`，核对接口、结构和样例。
 
 想在本机完整收发一次，可从源码目录运行以下命令。首条命令需要下载构建依赖。
 

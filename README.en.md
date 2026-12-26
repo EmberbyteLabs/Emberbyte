@@ -152,7 +152,7 @@ A node can refuse, hide or delete its own copies. Records already shared cannot 
 
 ## Develop and test
 
-Start with the [developer guide](protocol/README.en.md) to build an independent client. Run `node protocol/client.mjs` for offline signature checks. Use `npm run test:protocol` to test delivery between two disposable nodes and a loopback relay.
+Start with the [developer guide](protocol/README.en.md) to build an independent client. The [protocol](protocol/spec.en.md) covers signing, synchronization, relays, offline exchange and software updates. See the [OpenAPI contract](protocol/openapi.json) and [sequence diagram](figures/forum-sync-en.md). Run `node protocol/client.mjs` for offline signature checks. Use `npm run test:protocol` to test delivery between two disposable nodes and a loopback relay.
 
 The app uses React, TypeScript, Vite, IndexedDB and a service worker. The node uses SQLite built into Node.js. Signing and merge logic live in [shared](shared). The node loads web assets at startup, so rebuild and restart after editing the app.
 

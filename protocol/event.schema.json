@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Emberbyte public record v2",
+  "description": "Structural validation only. Check clock, exact UTF-16 limits, canonical base64url, SHA-256 ID, Ed25519 signature and forum separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 2
+    },
+    "author": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 28,
+      "pattern": "^[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$",
+      "description": "Also enforce ECMAScript trim equality, paired surrogates and the same maximum in UTF-16 code units."
+    },
+    "created": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Unix milliseconds, no more than 300000 ms ahead."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "post",
+        "reply",
+        "like",
+        "unlike"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{86}$"
+    },
+    "topic": {
+      "type": "string",
+      "enum": [
+        "general",
+        "community",
+        "tech",
+        "help",
+        "ideas"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$",
+      "description": "Also enforce ECMAScript trim equality, paired surrogates and the same maximum in UTF-16 code units."
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000,
+      "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$",
+      "description": "Also enforce ECMAScript trim equality, paired surrogates and the same maximum in UTF-16 code units."
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    }
+  },
+  "required": [
+    "version",
+    "author",
+    "alias",
+    "created",
+    "kind",
+    "id",
+    "signature"
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "post"
+        },
+        "target": false
+      },
+      "required": [
+        "topic",
+        "title",
+        "body"
+      ]
+    },
+    {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "reply"
+        },
+        "topic": false,
+        "title": false,
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$",
+          "description": "Also enforce ECMAScript trim equality, paired surrogates and the same maximum in UTF-16 code units."
+        }
+      },
+      "required": [
+        "target",
+        "body"
+      ]
+    },
+    {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "like",
+            "unlike"
+          ]
+        },
+        "topic": false,
+        "title": false,
+        "body": false
+      },
+      "required": [
+        "target"
+      ]
+    }
+  ]
+}

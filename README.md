@@ -152,7 +152,7 @@ EMBER_NETWORK=local PORT=4175 EMBER_DATA=.emberbyte/c EMBER_PEERS=http://127.0.0
 
 ## 开发与验证
 
-要编写自己的客户端，请从[开发者入口](protocol/README.md)开始。运行 `node protocol/client.mjs` 即可离线核对签名样例。`npm run test:protocol` 在两台临时节点和本机中继之间测试收发。
+要编写自己的客户端，请从[开发者入口](protocol/README.md)开始。[通信协议](protocol/spec.md)公开签名、同步、中继、离线交换和软件更新的完整链路，附 [OpenAPI](protocol/openapi.json) 和[消息时序图](figures/forum-sync.md)。运行 `node protocol/client.mjs` 即可离线核对签名样例。`npm run test:protocol` 在两台临时节点和本机中继之间测试收发。
 
 前端使用 React、TypeScript、Vite、IndexedDB 和 Service Worker。节点使用 Node.js 内置 SQLite。签名和合并逻辑放在 [shared](shared)。节点只提供启动时读取的构建产物，改动网页后请重新构建并重启。
 

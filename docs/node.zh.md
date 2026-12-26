@@ -1,6 +1,6 @@
 # 运行家庭节点
 
-[返回说明](../README.md) · [English](node.en.md)
+[返回说明](../README.md) · [通信协议](../protocol/spec.md) · [English](node.en.md)
 
 默认安装加入同一公共广场 `emberbyte-main-v1`。网页只监听本机，节点主动连接 `relay.primal.net`、`relay.nostr.net`、`nos.lol`。无需公网 IP 或端口转发。浏览器只与自己的节点同步。手工配置的 HTTP 对端也可收到所有频道的记录。
 

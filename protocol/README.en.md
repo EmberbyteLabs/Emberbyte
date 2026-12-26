@@ -4,6 +4,13 @@
 
 Build your own reader, implement a node or check signatures offline. The default shared forum is `emberbyte-main-v1`. Browsers, desktop nodes and independent clients can all use the same public records. Each node keeps a replica. The inner record ID and author signature travel unchanged.
 
+| Goal | Starting point |
+| --- | --- |
+| Build a reader or writer | [Protocol sections 1–3](spec.en.md) · [OpenAPI 3.1](openapi.json) · [JSON Schema](event.schema.json) |
+| Implement a node or relay | [Sequence diagram](../figures/forum-sync-en.md) · [Peer replication and relays](spec.en.md#4-peer-replication-and-open-relays) · [Loopback relay](../tests/relay.mjs) |
+| Add offline exchange, a mobile client or alternative ranking | [Merge and rank](spec.en.md#5-thread-merge-and-ranking) · [QR, files and WebRTC](spec.en.md#6-qr-entry-files-and-nearby-exchange) |
+| Distribute a custom build | [Software updates](spec.en.md#7-software-announcements-downloads-and-installation) · [Evolution](spec.en.md#8-compatibility-and-extensions) |
+
 ## Start offline
 
 Run from the repository root. The first command needs Node.js 22.12+ and just two files, `client.mjs` and `vectors.json`. It makes no network requests.
@@ -12,7 +19,7 @@ Run from the repository root. The first command needs Node.js 22.12+ and just tw
 node protocol/client.mjs
 ```
 
-Expect `Verified 4 records and rejected 7 invalid samples offline.` To compare bytes in another language, run `python3 protocol/verify.py` with Python 3.10+ and `cryptography` installed. Neither example imports application code.
+Expect `Verified 4 records and rejected 7 invalid samples offline.` To compare bytes in another language, run `python3 protocol/verify.py` with Python 3.10+ and `cryptography` installed. Neither example imports application code. Optionally run `python3 protocol/check_schema.py` with `jsonschema` and `openapi-spec-validator` installed to check the contracts and fixtures.
 
 For a full local exchange run these commands from source. The first downloads build dependencies.
 

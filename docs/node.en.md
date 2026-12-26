@@ -1,6 +1,6 @@
 # Run a home node
 
-[简体中文](node.zh.md) · [Back to README](../README.en.md)
+[简体中文](node.zh.md) · [Back to README](../README.en.md) · [Protocol](../protocol/spec.en.md)
 
 Every default installation joins `emberbyte-main-v1`. The server listens on loopback while the node connects to `relay.primal.net`, `relay.nostr.net` and `nos.lol`. No public IP or port forwarding is needed. Browsers only sync with their own node. Explicit HTTP peers can also receive all channels.
 

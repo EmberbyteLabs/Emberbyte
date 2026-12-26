@@ -1,0 +1,1501 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Emberbyte public forum",
+    "version": "1.0.0",
+    "license": {
+      "name": "AGPL-3.0-only",
+      "identifier": "AGPL-3.0-only"
+    },
+    "description": "HTTP API v1 for public signed records v2. Use only with the expected origin. Public submissions may be relayed immediately. Do not run test writes against live nodes. Local owner routes are optional."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1/info": {
+      "get": {
+        "operationId": "nodeInfo",
+        "summary": "Identify the forum and this node before exchanging records",
+        "tags": [
+          "Forum"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Room",
+            "description": "Required only on the invited LAN listener with its session cookie.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Only emberbyte-main-v1 uses the public Event shape. Treat owner fields as secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Info"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "operationId": "readEvents",
+        "summary": "Read an append-only page on a public node",
+        "tags": [
+          "Forum"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Room",
+            "description": "Required only on the invited LAN listener with its session cookie.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{16}$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999999999999999,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verify all events and commit the cursor atomically.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "submitEvents",
+        "summary": "Submit a public batch atomically",
+        "tags": [
+          "Forum"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Room",
+            "description": "Required only on the invited LAN listener with its session cookie.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{16}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Forum",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "emberbyte-main-v1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Local commit. Duplicates may yield added=0.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_request or invalid_events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "409": {
+            "description": "forum_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "json_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "slow_down or duplicate_message. No records were accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "description": "Seconds to wait."
+              },
+              "Emberbyte-Retry-Prefix": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "description": "May resubmit this prefix separately. It has not been acknowledged."
+              }
+            }
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "node_full",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostBatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/release": {
+      "get": {
+        "operationId": "readRelease",
+        "summary": "Read a signed release announcement",
+        "tags": [
+          "Software"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Room",
+            "description": "Required only on the invited LAN listener with its session cookie.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Check trust anchor and expiry independently.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseProof"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "404": {
+            "description": "release_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/release/{sha256}.zip": {
+      "get": {
+        "operationId": "readPackage",
+        "summary": "Read verified cached bytes",
+        "tags": [
+          "Software"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "sha256",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Room",
+            "description": "Required only on the invited LAN listener with its session cookie.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Always verify signed release metadata before using a runtime ZIP.",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "404": {
+            "description": "release_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "fetchOfficialPackage",
+        "summary": "Request the official package locally if missing",
+        "tags": [
+          "Owner"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "sha256",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact loopback HTTP origin matching Host."
+          },
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Share",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{32}$"
+            },
+            "description": "Local capability, never relay."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Always verify signed release metadata before using a runtime ZIP.",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "404": {
+            "description": "release_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/join/{secret}": {
+      "get": {
+        "operationId": "joinSession",
+        "tags": [
+          "LAN"
+        ],
+        "summary": "Redeem a private LAN camera invitation",
+        "parameters": [
+          {
+            "name": "secret",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Continue on this origin with the session cookie and room.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sharing/start": {
+      "post": {
+        "operationId": "startSharing",
+        "summary": "Start an invited LAN listener",
+        "tags": [
+          "Owner"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact loopback HTTP origin matching Host."
+          },
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Share",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{32}$"
+            },
+            "description": "Local capability, never relay."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Local owner capability only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sharing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "404": {
+            "description": "Not a desktop listener."
+          },
+          "409": {
+            "description": "network_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sharing/stop": {
+      "post": {
+        "operationId": "stopSharing",
+        "summary": "Close the invited LAN listener",
+        "tags": [
+          "Owner"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact loopback HTTP origin matching Host."
+          },
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Share",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{32}$"
+            },
+            "description": "Local capability, never relay."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Local owner capability only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sharing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "404": {
+            "description": "Not a desktop listener."
+          },
+          "409": {
+            "description": "network_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/updates/enable": {
+      "post": {
+        "operationId": "enableUpdates",
+        "summary": "Persist the owner’s opt-in to automatic updates",
+        "tags": [
+          "Owner"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact loopback HTTP origin matching Host."
+          },
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Share",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{32}$"
+            },
+            "description": "Local capability, never relay."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Local owner capability only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/updates/disable": {
+      "post": {
+        "operationId": "disableUpdates",
+        "summary": "Disable future automatic installs",
+        "tags": [
+          "Owner"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Origin",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact loopback HTTP origin matching Host."
+          },
+          {
+            "in": "header",
+            "name": "X-Emberbyte-Share",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{32}$"
+            },
+            "description": "Local capability, never relay."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Local owner capability only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Failed LAN cookie/room check, cross-site request or missing local authorization. LAN errors can be text."
+          },
+          "500": {
+            "description": "Node error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Node starting or package unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Event": {
+        "title": "Emberbyte public record v2",
+        "description": "Structural validation only. Check clock, exact UTF-16 limits, canonical base64url, SHA-256 ID, Ed25519 signature and forum separately.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 2
+          },
+          "author": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "alias": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 28,
+            "pattern": "^[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$",
+            "description": "Also enforce ECMAScript trim equality, paired surrogates and the same maximum in UTF-16 code units."
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Unix milliseconds, no more than 300000 ms ahead."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "reply",
+              "like",
+              "unlike"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{86}$"
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "general",
+              "community",
+              "tech",
+              "help",
+              "ideas"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[^\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$",
+            "description": "Also enforce ECMAScript trim equality, paired surrogates and the same maximum in UTF-16 code units."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000,
+            "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$",
+            "description": "Also enforce ECMAScript trim equality, paired surrogates and the same maximum in UTF-16 code units."
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        },
+        "required": [
+          "version",
+          "author",
+          "alias",
+          "created",
+          "kind",
+          "id",
+          "signature"
+        ],
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "post"
+              },
+              "target": false
+            },
+            "required": [
+              "topic",
+              "title",
+              "body"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "reply"
+              },
+              "topic": false,
+              "title": false,
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "^[^\\u0000-\\u0008\\u000b-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]*$",
+                "description": "Also enforce ECMAScript trim equality, paired surrogates and the same maximum in UTF-16 code units."
+              }
+            },
+            "required": [
+              "target",
+              "body"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "like",
+                  "unlike"
+                ]
+              },
+              "topic": false,
+              "title": false,
+              "body": false
+            },
+            "required": [
+              "target"
+            ]
+          }
+        ]
+      },
+      "PostBatch": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 24,
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "additionalProperties": false
+      },
+      "Receipt": {
+        "type": "object",
+        "properties": {
+          "nodeId": {
+            "type": "string",
+            "pattern": "^[a-f0-9-]{36}$"
+          },
+          "added": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 24
+          }
+        },
+        "required": [
+          "nodeId",
+          "added"
+        ],
+        "additionalProperties": false
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "nodeId": {
+            "type": "string",
+            "pattern": "^[a-f0-9-]{36}$"
+          },
+          "cursor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 24,
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        },
+        "required": [
+          "nodeId",
+          "cursor",
+          "more",
+          "events"
+        ],
+        "additionalProperties": false
+      },
+      "Sharing": {
+        "type": "object",
+        "properties": {
+          "shareKey": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{32}$"
+          },
+          "invite": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shareKey"
+        ],
+        "additionalProperties": false
+      },
+      "AutoStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "fetching",
+              "checking",
+              "retry"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})$"
+          },
+          "failed": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})$"
+          }
+        },
+        "required": [
+          "enabled",
+          "phase",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "Info": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1
+          },
+          "forum": {
+            "type": "string",
+            "enum": [
+              "emberbyte-main-v1",
+              "local-v1"
+            ]
+          },
+          "nodeId": {
+            "type": "string",
+            "pattern": "^[a-f0-9-]{36}$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "peers": {
+            "type": "object",
+            "properties": {
+              "configured": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "online": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "configured",
+              "online"
+            ],
+            "additionalProperties": false
+          },
+          "relays": {
+            "type": "object",
+            "properties": {
+              "configured": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "online": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "full": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "configured",
+              "online",
+              "pending",
+              "full"
+            ],
+            "additionalProperties": false
+          },
+          "release": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})$"
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "cached": {
+                "type": "boolean"
+              },
+              "newer": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "version",
+              "digest",
+              "cached",
+              "newer"
+            ],
+            "additionalProperties": false
+          },
+          "invite": {
+            "type": "string"
+          },
+          "shareKey": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{32}$",
+            "description": "Sensitive, loopback owner only. Never forward or log."
+          },
+          "updates": {
+            "$ref": "#/components/schemas/AutoStatus"
+          }
+        },
+        "required": [
+          "version",
+          "forum",
+          "nodeId",
+          "count",
+          "peers"
+        ],
+        "additionalProperties": true
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ReleaseProof": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "pubkey": {
+            "type": "string",
+            "const": "1e18e11e38101ff8b33e338b1b5ef515248a93df4b8baa7a21b4d2ada9a3bdcf"
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "kind": {
+            "type": "integer",
+            "const": 8078
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "const": "t"
+                  },
+                  {
+                    "type": "string",
+                    "const": "emberbyte-main-v1"
+                  }
+                ],
+                "items": false
+              },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "const": "alt"
+                  },
+                  {
+                    "type": "string",
+                    "const": "Emberbyte software release"
+                  }
+                ],
+                "items": false
+              }
+            ],
+            "items": false
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "Compact ordered ReleaseContent JSON text. Verify the publisher signature and expiry."
+          },
+          "sig": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{128}$"
+          }
+        },
+        "required": [
+          "id",
+          "pubkey",
+          "created_at",
+          "kind",
+          "tags",
+          "content",
+          "sig"
+        ],
+        "additionalProperties": false
+      },
+      "RecordEnvelope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "pubkey": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "kind": {
+            "type": "integer",
+            "const": 8077
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "const": "t"
+                  },
+                  {
+                    "type": "string",
+                    "const": "emberbyte-main-v1"
+                  }
+                ],
+                "items": false
+              },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "const": "alt"
+                  },
+                  {
+                    "type": "string",
+                    "const": "Emberbyte public forum record"
+                  }
+                ],
+                "items": false
+              }
+            ],
+            "items": false
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 32000,
+            "description": "JSON text of one Event. Verify the inner signature separately."
+          },
+          "sig": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{128}$"
+          }
+        },
+        "required": [
+          "id",
+          "pubkey",
+          "created_at",
+          "kind",
+          "tags",
+          "content",
+          "sig"
+        ],
+        "additionalProperties": false
+      },
+      "ReleaseContent": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "const": "EmberbyteLabs/Emberbyte"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})[.](0|[1-9][0-9]{0,5})$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16777216
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "expires": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "project",
+          "version",
+          "bytes",
+          "sha256",
+          "expires"
+        ],
+        "additionalProperties": false
+      },
+      "Bundle": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "emberbyte-public-v1"
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5000,
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          }
+        },
+        "required": [
+          "format",
+          "events"
+        ],
+        "additionalProperties": false
+      },
+      "PairSignal": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "answer"
+            ]
+          },
+          "sdp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "sdp"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
