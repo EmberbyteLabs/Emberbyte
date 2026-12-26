@@ -143,6 +143,9 @@ export function useForum(forumId: ForumId) {
               setLastSync(Date.now())
               channel.current?.postMessage('updated')
             },
+            release:proof=>{
+              if (valid()) void import('./journal-cache.js').then(({remember})=>{if (valid()) remember(proof)})
+            },
             confirmed:()=>{
               if (!valid()) return
               setLastSync(Date.now())

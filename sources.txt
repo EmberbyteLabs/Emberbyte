@@ -72,6 +72,7 @@ scripts/build-device.mjs
 scripts/build-source.mjs
 scripts/build-transport.mjs
 scripts/build-worker.mjs
+scripts/devlog.mjs
 scripts/package.mjs
 scripts/release.mjs
 scripts/runtime.mjs
@@ -80,6 +81,7 @@ shared/envelope.ts
 shared/events.ts
 shared/forum.ts
 shared/invite.ts
+shared/journal.ts
 shared/limits.ts
 shared/network.ts
 shared/portable.ts
@@ -92,6 +94,7 @@ tests/browser/commons.spec.mjs
 tests/browser/device.spec.mjs
 tests/browser/fixture.mjs
 tests/browser/forum.spec.mjs
+tests/browser/journal.spec.mjs
 tests/browser/limits.spec.mjs
 tests/browser/nearby.spec.mjs
 tests/browser/offline.spec.mjs
@@ -107,6 +110,7 @@ tests/distribution.test.mjs
 tests/events.test.mjs
 tests/forum.test.mjs
 tests/invite.test.mjs
+tests/journal.test.mjs
 tests/limits.test.mjs
 tests/local.test.mjs
 tests/node.test.mjs
@@ -131,6 +135,8 @@ web/device-relays.ts
 web/discussion.css
 web/feed.tsx
 web/hills.svg
+web/journal-cache.ts
+web/journal.tsx
 web/local.ts
 web/main.tsx
 web/mode.ts
@@ -139,6 +145,7 @@ web/nearby.tsx
 web/offline.ts
 web/pair.ts
 web/panels.tsx
+web/release-history.json
 web/releases.ts
 web/responsive.css
 web/software.tsx

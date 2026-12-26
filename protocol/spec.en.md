@@ -239,3 +239,12 @@ The web origin supplies the PWA. Its service worker checks a complete static ass
 - Interface, ranking, search, storage and relay choices can change independently of signatures. New actions, fields or signing inputs require a new version and an explicit compatibility plan. Never append fields to a v2 object. Reject unknown actions, scopes and versions so older readers cannot silently misinterpret them.
 - Public records can be copied. Signatures bind content to a key. Activity under a common key is linkable. Network endpoints may see addresses. [Encryption at rest](../node/storage-key.ts) covers only the node's disk copy. The protocol provides no global recall, guaranteed delivery through censorship or permanent anonymity.
 - Run `npm run test:protocol` in isolation. Update both language editions, OpenAPI, schema, positive and negative vectors and interop tests when adding a format. Follow the [project notice](../NOTICE) when redistributing changes. Readers, relays and nodes need no official software signing key.
+
+## Developer log
+
+`#/updates` is a read-only view over two independently verified sources.
+
+- Releases carry the existing 8078 signature and pinned publisher. Check historical proofs at issuance and reject dates more than 300 seconds in the future. Headings come from the app. The proof covers version, size, hash and expiry. Viewing history never updates the installation floor. Downloads and installation still require a fresh check at the current time.
+- Progress notes are standard public v2 posts with `kind=post`, `topic=tech` and the pinned Ed25519 author `IUjxRDUZ4PbLEQEgiCzxxqBf4g18ezBN83y7cPYwi2g`. Verify all fields, ID and signature. Ignore display names, role claims, references, likes and replies. Older clients can display these as technology posts. The editor has no authority to install software.
+
+On a trusted computer use the first line of a plain text file as title and the rest as body. Run `npm run build:node`, then `node scripts/devlog.mjs draft.txt signed.json`. This offline command reads the owner's protected `~/.config/emberbyte/devlog-v1.key` (Ed25519 PKCS#8 DER). Review the plaintext output, then confirm Node & sync → Import in the public forum to publish. Never upload the private key. Independent forks should use their own keys, [editor](../shared/journal.ts) and forum scope.

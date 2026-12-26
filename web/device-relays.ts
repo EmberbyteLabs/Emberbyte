@@ -1,4 +1,5 @@
-import { validEnvelope, recordKind } from '../shared/envelope.js'
+import { publisher } from '../shared/release.js'
+import { validEnvelope, recordKind, releaseKind, type Envelope } from '../shared/envelope.js'
 import { PUBLIC } from '../shared/forum.js'
 import type { Entry } from '../shared/events.js'
 import { Limited } from '../shared/limits.js'
@@ -10,6 +11,7 @@ type Listener = {
   status:(state:State)=>void
   received:(added:Entry[])=>void
   confirmed:()=>void
+  release?:(proof:Envelope)=>void
 }
 type Device = Awaited<ReturnType<typeof openDevice>>
 
@@ -166,7 +168,11 @@ function connect(db:ForumDB, url:string, listener:Listener,
       }
     }
 
-    socket.onopen = ()=>subscribe('live')
+    let announcements=0
+    socket.onopen = ()=>{
+      subscribe('live')
+      if (listener.release) send('REQ','releases',{kinds:[releaseKind],authors:[publisher],'#t':[PUBLIC],limit:16})
+    }
     socket.onclose = socket.onerror = close
     socket.onmessage = event=>{
       if (closed || stopped) return
@@ -178,6 +184,11 @@ function connect(db:ForumDB, url:string, listener:Listener,
       try { frame=JSON.parse(event.data) } catch { return }
       if (!Array.isArray(frame)) return
       const [type,id,value] = frame
+      if (id==='releases') {
+        if (type==='EVENT' && listener.release && ++announcements<=64 && value?.pubkey===publisher &&
+            validEnvelope(value,releaseKind)) listener.release(value)
+        return
+      }
       if (type==='OK' && pending && id===pending.envelope.id && typeof value==='boolean') {
         const item = pending
         pending = undefined

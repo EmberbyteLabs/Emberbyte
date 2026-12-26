@@ -20,6 +20,7 @@ export async function check(info:NonNullable<NodeInfo['release']>,signal:AbortSi
     }
   }
   localStorage.setItem(key,JSON.stringify(release.proof))
+  void import('./journal-cache.js').then(({remember})=>remember(release.proof))
   return {...info,newer:compare(release.version,version)>0}
 }
 

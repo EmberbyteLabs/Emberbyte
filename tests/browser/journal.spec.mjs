@@ -1,0 +1,33 @@
+import { readFile } from 'node:fs/promises'
+import { test, expect, button, menu, connected, publish } from './fixture.mjs'
+
+test('development log rechecks the pinned keys offline and rejects forged releases and lookalike names',async({page,node})=>{
+  const origin=await node()
+  await page.setViewportSize({width:320,height:640})
+  await page.goto(origin)
+  await connected(page)
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+  await menu(page,'我的身份')
+  await page.getByLabel('昵称',{exact:true}).fill('EmberbyteLabs')
+  await button(page,'保存昵称').click()
+  await publish(page,'仿冒公告','这是一条普通帖子')
+  await button(page,'Emberbyte').click()
+  await page.getByLabel('筛选频道').selectOption('updates')
+  const dialog=page.getByRole('dialog')
+  await expect(dialog.getByText('v0.4.0',{exact:true})).toBeVisible()
+  await expect(dialog.getByText('仿冒公告')).toHaveCount(0)
+  await expect(dialog.locator('textarea,input')).toHaveCount(0)
+  await button(page,'关闭').click()
+  const [item]=JSON.parse(await readFile('web/release-history.json','utf8'))
+  await page.evaluate(proof=>{
+    localStorage.setItem('ember:journal:/',JSON.stringify([{...proof,content:proof.content.replace('0.2.0','9.8.7')}]))
+  },item)
+  await node.disconnect(origin)
+  await page.goto(origin+'/#/updates')
+  await page.reload()
+  await expect(dialog.getByText('v0.2.0',{exact:true})).toBeVisible()
+  await expect(dialog.getByText('v9.8.7',{exact:true})).toHaveCount(0)
+  expect(await dialog.evaluate(el=>el.scrollWidth>el.clientWidth)).toBeFalsy()
+  await button(page,'关闭').click()
+  await expect(page.getByText('仿冒公告')).toBeVisible()
+})

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Archive as ArchiveIcon, ArrowLeft, Bookmark, ChevronDown, ChevronRight, Clock3, Flame, Info, Languages, MessageSquareText,
+  Archive as ArchiveIcon, ArrowLeft, Bookmark, ChevronDown, ChevronRight, Clock3, BookOpen, Flame, Info, Languages, MessageSquareText,
   Network, Plus, QrCode, RefreshCw, Search, SquarePen, X
 } from 'lucide-react'
 import { PUBLIC, type ForumId } from '../shared/forum.js'
@@ -18,8 +18,10 @@ import { Composer } from './compose'
 import { AboutPanel, IdentityPanel, NodePanel, SharePanel, statusName } from './panels'
 import { AuthorPanel, Discussion } from './feed'
 
+const Journal = lazy(()=>import('./journal'))
+
 type View = 'all' | 'mine' | 'saved'
-type Panel = 'archive' | 'menu' | 'compose' | 'identity' | 'node' | 'nearby' | 'about' | 'invite' | {share: string} | {author: Entry}
+type Panel = 'journal' | 'archive' | 'menu' | 'compose' | 'identity' | 'node' | 'nearby' | 'about' | 'invite' | {share: string} | {author: Entry}
 const zh: Text = a => a
 const en: Text = (_, b) => b
 
@@ -39,16 +41,20 @@ export function App({forumId}: {forumId: ForumId}) {
   const [searching, setSearching] = useState(false)
   const field = useRef<HTMLInputElement>(null)
   const [detail, setDetail] = useState(postId)
-  const [panel, open] = useState<Panel>()
-  const software = useSoftware(forum.info,panel==='about')
+  const [panel, open] = useState<Panel | undefined>(()=>location.hash==='#/updates' ? 'journal' : undefined)
+  const software = useSoftware(forum.info,panel==='about'||panel==='journal')
   const [welcomed, setWelcomed] = useState(false)
   const [now, setNow] = useState(Date.now)
   const [limit, setLimit] = useState(20)
-  const close = () => open(undefined)
+  const close = () => {
+    if (location.hash==='#/updates') history.replaceState(null,'',location.pathname+location.search)
+    open(undefined)
+  }
   const ready = !!forum.who
   useEffect(() => {
     const route = () => {
       setDetail(postId())
+      open(prev=>location.hash==='#/updates' ? 'journal' : prev==='journal' ? undefined : prev)
       setSearching(false)
       window.scrollTo(0, 0)
     }
@@ -193,8 +199,9 @@ export function App({forumId}: {forumId: ForumId}) {
               <div className="channel-picker">
                 {topic ? topicName(topic,t) : t('全部频道','Channels')}<ChevronDown/>
                 <select aria-label={t('筛选频道','Filter channel')} value={topic ?? ''}
-                  onChange={e=>setTopic((e.target.value || undefined) as Topic | undefined)}>
+                  onChange={e=>e.target.value==='updates' ? open('journal') : setTopic((e.target.value || undefined) as Topic | undefined)}>
                   <option value="">{t('全部频道','All channels')}</option>
+                  <option value="updates">{t('开发日志','Developer log')}</option>
                   {topics.map(key=><option key={key} value={key}>{topicName(key,t)}</option>)}
                 </select>
               </div>
@@ -239,11 +246,15 @@ export function App({forumId}: {forumId: ForumId}) {
         <button onClick={()=>open('node')} aria-label={t('节点与同步','Node & sync')}><Network/>{t('节点与同步','Node & sync')}
           <small className="right">{statusName(forum.phase,t)}</small></button>
         <button onClick={()=>{setLanguage(language === 'zh' ? 'en' : 'zh');close()}}><Languages/>{t('English','简体中文')}</button>
+        <button onClick={()=>open('journal')}><BookOpen/>{t('开发日志','Developer log')}</button>
         <button onClick={()=>open('about')}><Info/>{t('关于 Emberbyte','About Emberbyte')}</button>
       </nav>
     </Sheet>}
     {panel === 'compose' && <Composer forum={forum} initial={topic ?? 'general'} close={close}
       posted={id => {close();location.hash='/post/'+id}}/>}
+    {panel === 'journal' && <Suspense fallback={<Sheet title={t('开发日志','Developer log')} close={close}>…</Sheet>}>
+      <Journal records={forum.records} close={close}/>
+    </Suspense>}
     {panel === 'archive' && <Archive owner={forum.info?.shareKey} close={close}/>}
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
     {panel === 'node' && <NodePanel forum={forum} close={close} nearby={() => open('nearby')}/>}

@@ -110,3 +110,10 @@ input:not([type=search]):focus, textarea:focus, select:focus { border-color: #ed
 
 .archive-text { white-space: pre-wrap; overflow-wrap: anywhere }
 .info-box summary { overflow-wrap: anywhere; cursor: pointer }
+
+.journal article { padding: 3px 2px 17px; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere }
+.journal article h3 { margin: 7px 0 }
+.journal .lucide, .journal b, .journal a { color: var(--orange) }
+.journal details, .journal .hrow { font-size: 13px }
+.journal details p { margin-top: 8px }
+.journal code { margin: 4px 0 10px }
