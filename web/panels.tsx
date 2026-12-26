@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowDownToLine, Check, CircleHelp, FileDown, FileUp, Globe2, QrCode, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ArrowDownToLine, Check, CircleHelp, FileDown, FileUp, Globe2, QrCode, Radio, RefreshCw, ShieldCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import type { Entry } from '../shared/events.js'
 import type { Offline } from './offline'
@@ -57,7 +57,7 @@ export function exportRecords(records: Entry[]) {
   setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
 
-export function NodePanel({forum,close}:{forum:Forum;close:()=>void}) {
+export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearby:()=>void}) {
   const t=useText()
   const file=useRef<HTMLInputElement>(null)
   const [message,setMessage]=useState('')
@@ -88,6 +88,7 @@ export function NodePanel({forum,close}:{forum:Forum;close:()=>void}) {
           <RefreshCw className={forum.syncing?'spin':''}/>{t('立即同步','Sync now')}</button>
       </div>
       <p className="muted">{t('同步开启时，页面打开期间会定期交换已签名的公开记录。暂停后新记录留在本机，已开始的传输可能仍会完成。','When enabled, this page syncs signed public records while open. Pausing keeps new records here. Transfers in progress may finish.')}</p>
+      <button className="secondary" onClick={nearby} disabled={!forum.who}><Radio/>{t('附近直连','Nearby exchange')}</button>
       <hr/>
       <h3>{t('用文件传递讨论','Carry discussions in a file')}</h3>
       <p className="muted">{t('导出本机保存的全部公开记录，包含已屏蔽的内容和待同步记录，不含私钥。文件未加密，最多 5,000 条或 8 MiB。','Exports all public records here, including muted and queued entries. No private key. Unencrypted, up to 5,000 records or 8 MiB.')}</p>

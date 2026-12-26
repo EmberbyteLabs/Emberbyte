@@ -32,11 +32,21 @@ export const test = base.extend({
     const directory = await mkdtemp(join(tmpdir(), 'emberbyte-browser-'))
     const children = []
     try {
-      await use(async (peers, extra) => {
-        const child = await start(join(directory, String(children.length)), peers, extra)
-        children.push(child)
+      const launch = async (peers = [], extra = {}) => {
+        const path = join(directory, String(children.length))
+        const child = await start(path, peers, extra)
+        children.push({...child, path, peers, extra})
         return child.origin
-      })
+      }
+      launch.disconnect = async origin => {
+        const child = children.find(c => c.origin === origin)
+        await child.stop()
+        return async () => {
+          const restarted = await start(child.path, child.peers, {...child.extra, PORT: new URL(origin).port})
+          children.push({...child, ...restarted})
+        }
+      }
+      await use(launch)
     } finally {
       await Promise.all(children.map(child => child.stop()))
       await rm(directory, {recursive: true, force: true})

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, Bookmark, ChevronRight, Compass, FileUp, Flame, Hash, Info, Layers3, MessageSquareText,
-  Network, Plus, QrCode, RefreshCw, Search, SquarePen, UserRound, X, Clock3, RadioTower, ArrowUpRight
+  Network, Plus, QrCode, Radio, RefreshCw, Search, SquarePen, UserRound, X, Clock3, RadioTower, ArrowUpRight
 } from 'lucide-react'
 import { topics, type Entry, type Topic } from '../shared/events.js'
 import { ranked, threadsOf } from '../shared/threads.js'
@@ -9,12 +9,13 @@ import logo from '../assets/emberbyte.png'
 import { useOffline } from './offline'
 import { useForum, usePreference, type Forum } from './useForum'
 import { Language, Avatar, topicName, type Text } from './ui'
+import { NearbyPanel } from './nearby'
 import { Composer } from './compose'
 import { AboutPanel, IdentityPanel, NodePanel, SharePanel, statusName } from './panels'
 import { AuthorPanel, Discussion } from './feed'
 
 type View = 'all' | 'mine' | 'saved'
-type Panel = 'compose' | 'identity' | 'node' | 'about' | 'invite' | {share: string} | {author: Entry}
+type Panel = 'compose' | 'identity' | 'node' | 'nearby' | 'about' | 'invite' | {share: string} | {author: Entry}
 type Open = (panel: Panel) => void
 const zh: Text = a => a
 const en: Text = (_, b) => b
@@ -237,6 +238,7 @@ export function App() {
 
       <aside>
         <Connection forum={forum} t={t} open={open}/>
+        <button className="side-link" disabled={!ready} onClick={() => open('nearby')}><Radio/>{t('附近直连','Nearby exchange')}<ChevronRight className="right"/></button>
         <button className="side-link" onClick={() => open('invite')}><QrCode/>{t('邀请朋友','Invite someone')}<ChevronRight className="right"/></button>
         <button className="side-link" onClick={() => open('about')}><Info/>{t('关于 Emberbyte','About Emberbyte')}<ChevronRight className="right"/></button>
       </aside>
@@ -253,7 +255,8 @@ export function App() {
     {panel === 'compose' && <Composer forum={forum} initial={topic ?? 'general'} close={close}
       posted={id => {close();location.hash='/post/'+id}}/>}
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
-    {panel === 'node' && <NodePanel forum={forum} close={close}/>}
+    {panel === 'node' && <NodePanel forum={forum} close={close} nearby={() => open('nearby')}/>}
+    {panel === 'nearby' && <NearbyPanel forum={forum} close={close}/>}
     {panel === 'about' && <AboutPanel offline={offline} close={close}/>}
     {panel === 'invite' && <SharePanel forum={forum} close={close}/>}
     {typeof panel === 'object' && ('share' in panel
