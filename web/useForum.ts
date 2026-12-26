@@ -15,7 +15,7 @@ async function openSession(forumId:ForumId) {
   if (!device) return openForum(undefined,forumId)
   if (forumId!==PUBLIC || !window.isSecureContext) throw new Error('Use a trusted HTTPS site')
   const {openDevice} = await import('./device-queue.js')
-  return openDevice(device.base.pathname,device.endpoints)
+  return openDevice(device.base.pathname,device.endpoints,device.nearbyOnly)
 }
 type Phase = 'loading' | 'online' | 'offline' | 'full' | 'paused' | 'limited' | 'expired' | 'error'
 
@@ -30,7 +30,9 @@ export function useForum(forumId: ForumId) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [syncing, setSyncing] = useState(false)
   const [lastSync, setLastSync] = useState<number>()
-  const [paused, setPaused] = usePreference('offline', false, forumId)
+  const [hold, setPaused] = usePreference('offline', !!device?.nearbyOnly, forumId)
+  const paused = !!device?.nearbyOnly || hold
+  useEffect(()=>{if (device?.nearbyOnly && !hold) setPaused(true)},[hold,setPaused])
   const [nickname, setNickname] = usePreference('name', '', forumId)
   const [saved, setSaved] = usePreference<string[]>('saved', [], forumId)
   const [muted, setMuted] = usePreference<string[]>('muted', [], forumId)
@@ -225,7 +227,7 @@ export function useForum(forumId: ForumId) {
   }
 
   return {
-    device:!!device, relays:device
+    device:!!device, nearbyOnly:!!device?.nearbyOnly, relays:device
       ? {...directState,online:paused ? 0 : directState.online,pending:pending.size}
       : info?.relays,
     forumId, temporary: !!session?.temporary, registered: !!session?.registered, records, pending, alias, who, info, syncing, lastSync, saved, muted,

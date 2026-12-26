@@ -7,12 +7,14 @@ import { relayURLs } from '../shared/relays.js'
 import { openForum, type ForumDB } from './local.js'
 
 const encoder = new TextEncoder()
-export async function openDevice(path:string, endpoints:string[]) {
-  const urls = relayURLs(endpoints.join(','))
+export async function openDevice(path:string, endpoints:string[], nearbyOnly=false) {
+  const urls = nearbyOnly ? [] : relayURLs(endpoints.join(','))
   if (!path || urls.length !== endpoints.length) throw new Error('Invalid device configuration')
   const session = await openForum(path,PUBLIC,{
-    urls, fingerprint:text=>bytesToHex(sha256(encoder.encode(text)))
+    urls, nearbyOnly, fingerprint:text=>bytesToHex(sha256(encoder.encode(text)))
   })
+  // A relay-free build preserves every outstanding envelope and makes no delivery.
+  if (nearbyOnly) return {...session,urls}
   const {db} = session
   // A new static build can replace an endpoint while messages are still offline.
   const tx = db.transaction(['pending','deliveries','envelopes'],'readwrite')

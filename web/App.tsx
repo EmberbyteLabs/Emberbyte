@@ -119,7 +119,8 @@ export function App({forumId}: {forumId: ForumId}) {
 
   const shared = forum.forumId === PUBLIC
   const relays = forum.relays
-  const waiting = shared && forum.phase === 'online' && (!relays?.online || !!relays.pending || relays.full)
+  const localOnly = shared && relays?.configured===0
+  const waiting = shared && !localOnly && forum.phase === 'online' && (!relays?.online || !!relays.pending || relays.full)
   const empty = !query && view === 'all' && !topic && !threads.length
   const filter = view !== 'all' || topic || query
   const focusSearch = () => { setSearching(true); requestAnimationFrame(() => field.current?.focus()) }
@@ -162,13 +163,13 @@ export function App({forumId}: {forumId: ForumId}) {
         : <>
           {((forum.phase !== 'online' && forum.phase !== 'loading') || forum.pending.size > 0) &&
             <button className="banner" onClick={() => open('node')}>
-              <Network/>{statusName(forum.phase,t)} · {forum.pending.size
+              <Network/>{forum.nearbyOnly?t('仅附近交流','Nearby only'):statusName(forum.phase,t)} · {forum.pending.size
                 ? t(forum.pending.size+' 条记录已存本机，等待同步',forum.pending.size+' saved locally, pending sync')
                 : t('显示本机记录','Showing local records')}<ChevronRight className="right"/>
             </button>}
           {shared && forum.phase === 'online' && !forum.pending.size &&
             <button className={waiting ? 'banner' : 'public-status'} onClick={()=>open('node')}>
-              <Network/>{t('公共广场','Public forum')} · {relays?.full ? t('节点已满','Node full')
+              <Network/>{t('公共广场','Public forum')} · {localOnly ? t('仅附近交流','Nearby only') : relays?.full ? t('节点已满','Node full')
                 : !relays?.online ? t('中继未连接，正在重试','Relays offline, retrying')
                 : relays.pending ? t(relays.pending+' 条待中继确认',relays.pending+' awaiting relay confirmation')
                 : t('已连接','Connected')}<ChevronRight/>

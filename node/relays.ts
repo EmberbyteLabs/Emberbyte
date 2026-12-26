@@ -201,9 +201,9 @@ function follow(store:Store, outbox:Outbox, url:string, releases?:Releases) {
   }
 }
 
-export function connectRelays(store:Store, urls:string[], releases?:Releases) {
-  const outbox = new Outbox(store,urls)
-  const links = urls.map(url=>follow(store,outbox,url,releases))
+export function connectRelays(store:Store, urls:string[], releases?:Releases, nearbyOnly=false) {
+  const outbox = new Outbox(store,urls,nearbyOnly)
+  const links = (nearbyOnly ? [] : urls).map(url=>follow(store,outbox,url,releases))
   return {
     enqueue:outbox.enqueue,
     status:()=>({

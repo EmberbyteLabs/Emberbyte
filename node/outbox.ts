@@ -6,7 +6,7 @@ import type { Store } from './store.js'
 // One envelope per local submission, reused across retries and relays. The plaintext
 // stays in the encrypted events table. No transport signing keys need to be stored.
 export class Outbox {
-  constructor(private store:Store, private urls:string[]) {
+  constructor(private store:Store, private urls:string[], nearbyOnly=false) {
     if (store.forum !== PUBLIC || !urls.length) throw new Error('Public forum and relays required')
     const {db} = store
     db.exec(`
@@ -20,6 +20,11 @@ export class Outbox {
       );
       CREATE INDEX IF NOT EXISTS by_due ON deliveries(url,due)
     `)
+    // Keep existing deliveries unchanged even if the user starts without their relay settings.
+    if (nearbyOnly) {
+      this.urls = []
+      return
+    }
     // Carry outstanding submissions to a newly configured set of endpoints.
     db.exec('BEGIN IMMEDIATE')
     try {

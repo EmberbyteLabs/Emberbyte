@@ -135,3 +135,9 @@ When adding source files or build inputs, list them in [sources.txt](../sources.
 Open Menu → Local archive in the public forum. Only the loopback desktop owner can read pages from the separate `forum.sqlite` and its original `forum.sqlite.key` in the same data directory. For a custom key, export JSON from the original local forum and preview the file in Local archive. A standalone phone can preview that file offline. Protect plaintext exports. Closing the preview discards it. No records enter the forum, outbox or relays. My posts only lists posts from the current author's key.
 
 `POST /api/v1/archive?after=0` is an owner-only preview endpoint. It uses the same loopback, origin and header checks as the sharing controls. The response contains verified v1 events, cursor and more. LAN visitors cannot use it.
+
+## Nearby-only operation
+
+Start this version with `npm start -- --offline` or `EMBER_OFFLINE=1`. The desktop keeps the public database, authors and pending deliveries. It starts no relay connections or automatic upgrades. Use temporary LAN invitations or explicitly set `EMBER_PEERS` to loopback and private IPv4 origins only. Peers may forward these public posts. A normal restart resumes queued deliveries. Use local-v1 to isolate content.
+
+Run `node scripts/build-device.mjs --offline` after building for a relay-free `build/offline/` with same-origin connections only. Use trusted HTTPS or loopback. In the ordinary standalone app, pause sync in Node & sync and explicitly exchange records with Nearby exchange. A paused device stays paused after switching back to a standard site.

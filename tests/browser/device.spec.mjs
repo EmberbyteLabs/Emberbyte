@@ -7,9 +7,9 @@ import { buildDevice } from '../../scripts/build-device.mjs'
 import { relay } from '../relay.mjs'
 import { test, expect, button, connected, menu, publish, waitCount } from './fixture.mjs'
 
-async function site(endpoints) {
+export async function site(endpoints,nearbyOnly=false) {
   const folder = await mkdtemp(join(tmpdir(),'emberbyte-pwa-'))
-  await buildDevice(folder,endpoints)
+  await buildDevice(folder,endpoints,nearbyOnly)
   const send = appFiles(folder)
   const unexpected = []
   const server = createServer((req,res)=>{
@@ -161,4 +161,62 @@ test('static subpath caches only its own shell and pauses all device deliveries 
     await page.close()
     expect(host.unexpected).toEqual([])
   } finally { await host.dispose();await a.stop();await b.stop() }
+})
+
+test('a nearby-only site runs after the entire host disappears without a relay or a desktop',async({page,context})=>{
+  const host=await site([],true)
+  const sockets=[]
+  context.on('page',next=>next.on('websocket',ws=>sockets.push(ws.url())))
+  page.on('websocket',ws=>sockets.push(ws.url()))
+  try {
+    await page.goto(host.base)
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+    const before=await identity(page)
+    await menu(page,'节点与同步')
+    await expect(page.getByText(/在线中继 0 \/ 0/)).toBeVisible()
+    await expect(button(page,'恢复同步')).toHaveCount(0)
+    await button(page,'关闭').click()
+    await host.stop()
+    await page.reload()
+    await publish(page,'只靠手机','没有外网也能发言',true)
+    const url=page.url()
+    await page.close()
+    const fresh=await context.newPage()
+    await fresh.goto(url)
+    await expect(fresh.getByText('没有外网也能发言')).toBeVisible()
+    expect(await identity(fresh)).toBe(before)
+    expect(sockets).toEqual([])
+    expect(host.unexpected).toEqual([])
+    await fresh.close()
+  } finally {await host.dispose()}
+})
+
+test('desktop offline mode makes no relay connection and drains the same queue on normal restart',async({node,page})=>{
+  const remote=await relay()
+  const data=await mkdtemp(join(tmpdir(),'ember-desktop-offline-'))
+  const options={EMBER_DATA:data,EMBER_NETWORK:'public',EMBER_RELAYS:remote.url}
+  let origin
+  try {
+    origin=await node([],{...options,EMBER_OFFLINE:'1'})
+    await page.goto(origin)
+    const state=async()=>await(await fetch(origin+'/api/v1/info')).json()
+    await expect(button(page,'公共广场 · 仅附近交流')).toBeVisible()
+    await publish(page,'本机节点','只在局域网内写入')
+    await waitCount(origin,1)
+    const current=await state()
+    expect(current.relays).toMatchObject({configured:0,pending:1})
+    expect(current.updates).toBeUndefined()
+    expect(remote.queries).toHaveLength(0)
+    expect(remote.received).toHaveLength(0)
+    await page.close()
+    await node.disconnect(origin)
+    origin=await node([],options)
+    await expect.poll(()=>remote.received.length).toBe(1)
+    expect((await state()).nodeId).toBe(current.nodeId)
+    expect(JSON.parse(remote.received[0].content).title).toBe('本机节点')
+  } finally {
+    if (origin) await node.disconnect(origin)
+    await remote.stop()
+    await rm(data,{force:true,recursive:true})
+  }
 })

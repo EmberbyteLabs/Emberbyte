@@ -12,7 +12,7 @@ import { connectRelays, relayURLs } from './relays.js'
 import { connectPeers, peerOrigins } from './peers.js'
 import { createHandler, createNode } from './server.js'
 import { chooseAdapter, localShare } from './lan.js'
-import { invitation } from '../shared/invite.js'
+import { invitation, privateIPv4 } from '../shared/invite.js'
 import { Store } from './store.js'
 
 const managed = !!process.send && process.env.EMBER_BOOT === 'managed'
@@ -26,11 +26,16 @@ const limit = Number(process.env.EMBER_LIMIT ?? 20000)
 if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT')
 if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('Invalid EMBER_LIMIT')
 
+const nearbyOnly = process.argv.includes('--offline') || process.env.EMBER_OFFLINE==='1'
 const mode = process.env.EMBER_NETWORK ?? 'public'
 if (mode !== 'public' && mode !== 'local') throw new Error('Invalid EMBER_NETWORK, use public or local')
 const forum = mode === 'public' ? PUBLIC : LOCAL
 const urls = mode === 'public' ? relayURLs(process.env.EMBER_RELAYS) : []
 const origins = peerOrigins(process.env.EMBER_PEERS)
+if (nearbyOnly && origins.some(origin=>{
+  const host=new URL(origin).hostname
+  return host!=='127.0.0.1' && host!=='[::1]' && !privateIPv4(host)
+})) throw new Error('Offline peers require explicit loopback or private IPv4 addresses')
 const interval = Number(process.env.EMBER_SYNC_MS ?? 10000)
 if (!Number.isSafeInteger(interval) || interval < 1000 || interval > 3600000) throw new Error('Invalid EMBER_SYNC_MS')
 
@@ -47,7 +52,7 @@ if (sharing && !localMode) {
 mkdirSync(directory, {recursive: true, mode: 0o700})
 const file = forum === PUBLIC ? 'public-v1.sqlite' : 'forum.sqlite'
 const store = new Store(join(directory, file), limit, process.env.EMBER_KEY_FILE || undefined,forum)
-const releases = forum===PUBLIC ? new Releases(store,directory) : undefined
+const releases = forum===PUBLIC && !nearbyOnly ? new Releases(store,directory) : undefined
 if (releases && process.env.EMBER_RELEASE_FILE) {
   const payload = readFileSync(process.env.EMBER_RELEASE_FILE)
   if (payload.byteLength>4096) throw new Error('Invalid EMBER_RELEASE_FILE')
@@ -72,11 +77,11 @@ const base = {
 function activate(failed?:string) {
   if (stopping || peers || probe) return
   peers = connectPeers(store, origins, interval,releases)
-  relays = urls.length ? connectRelays(store,urls,releases) : undefined
+  relays = urls.length ? connectRelays(store,urls,releases,nearbyOnly) : undefined
   updates?.start(failed)
   active = true
   const addr = server.address()
-  console.log(relays ? 'Emberbyte public forum · Public records sync to independent relays.' : 'Emberbyte local mode · Public relays disabled.')
+  console.log(nearbyOnly ? 'Emberbyte · Offline. Public relays and online updates disabled.' : relays ? 'Emberbyte public forum · Public records sync to independent relays.' : 'Emberbyte local mode · Public relays disabled.')
   if (addr && typeof addr === 'object') console.log('Emberbyte · ' + (cert ? 'https' : 'http') + '://' + host + ':' + addr.port)
   if (sharing) console.log('Local sharing on. Open the forum on this computer to show the QR code. Stop with Ctrl+C.')
   if (managed) process.send?.({type:'online',version:installed})

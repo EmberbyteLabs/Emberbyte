@@ -6,7 +6,7 @@ import { Limited, deliver, duplicateMs, reservations, type Stamp } from '../shar
 import { localRoom } from '../shared/invite.js'
 import { NetworkError, nodeInfo, pull, push } from '../shared/network.js'
 
-type Device = { urls: readonly string[]; fingerprint: (message:string)=>string }
+type Device = { nearbyOnly?:boolean; urls: readonly string[]; fingerprint: (message:string)=>string }
 type Attempt = { url:string; id:string; due:number; attempts:number; lease?:string }
 
 interface LocalSchema extends DBSchema {
@@ -47,7 +47,7 @@ export async function selectForum() {
 
 export async function openForum(name = 'emberbyte-v1', forum: ForumId = LOCAL, device?: Device) {
   const room = localRoom()
-  if (device && (room || forum !== PUBLIC || !device.urls.length)) throw new Error('Public device required')
+  if (device && (room || forum !== PUBLIC || (!device.urls.length && !device.nearbyOnly))) throw new Error('Public device required')
   const base = (forum === PUBLIC ? PUBLIC + ':' : '') + name
   const db = await openDB<LocalSchema>(device ? 'device-v1:' + base : room ? base + ':room:' + room : base, 1, {
     upgrade(store) {

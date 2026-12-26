@@ -98,20 +98,22 @@ export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearb
           <p><strong>{t('公共广场','Public forum')}</strong> · {PUBLIC}</p>
           <p>{t('在线中继','Online relays')} {forum.relays ? forum.relays.online+' / '+forum.relays.configured : '—'}
             {' · '}{t('待中继确认','Unconfirmed')} {forum.relays?.pending ?? '—'}</p>
-          <p className="muted">{forum.device
+          <p className="muted">{forum.relays?.configured===0
+            ? t('当前仅通过附近设备交流。公开记录留在本机，恢复互联网同步后可能被转发。','Nearby only. Public records stay on this device until shared or Internet sync is enabled.')
+            : forum.device
             ? t('本机直接同步，无需电脑。中继能看到设备出口 IP 并保存公开互动。锁屏或切到后台可能暂停同步，回来后自动继续。','Syncs directly without a computer. Relays see your IP and may store public actions. Return to the app to resume after locking or switching away.')
             : t('各安装共享同一广场。公开发言和点赞可被保存，中继能看到节点出口 IP。暂停本页不会停止节点转发。','All installations share this forum. Relays can see the node’s IP and store public posts and reactions. Pausing this page does not stop the node.')}</p>
         </> : <p>{t('本地模式 · 未接入公共广场','Local mode · Public relays off')}</p>}
         {(forum.forumId !== PUBLIC || !!forum.info?.peers.configured) &&
           <p>{t('已连接的远端节点','Connected peers')} {forum.info ? forum.info.peers.online+' / '+forum.info.peers.configured : '—'}</p>}
       </div>
-      <div className="hrow">
+      {!forum.nearbyOnly && <div className="hrow">
         <button className="secondary" onClick={()=>forum.setPaused(!forum.paused)}>
           {forum.paused?t('恢复同步','Resume sync'):t('暂停同步','Pause sync')}</button>
         <button className="primary" disabled={forum.syncing||forum.paused} onClick={()=>void forum.sync()}>
           <RefreshCw className={forum.syncing?'spin':''}/>{t('立即同步','Sync now')}</button>
-      </div>
-      <p className="muted">{t('同步开启时，页面打开期间会定期交换已签名的公开记录。暂停后新记录留在本机，已开始的传输可能仍会完成。','When enabled, this page syncs signed public records while open. Pausing keeps new records here. Transfers in progress may finish.')}</p>
+      </div>}
+      {!forum.nearbyOnly && <p className="muted">{t('同步开启时，页面打开期间会定期交换已签名的公开记录。暂停后新记录留在本机，已开始的传输可能仍会完成。','When enabled, this page syncs signed public records while open. Pausing keeps new records here. Transfers in progress may finish.')}</p>}
       <button className="secondary" onClick={nearby} disabled={!forum.who}><Radio/>{t('附近直连','Nearby exchange')}</button>
       <hr/>
       <h3>{t('用文件传递讨论','Carry discussions in a file')}</h3>
