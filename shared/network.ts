@@ -7,6 +7,7 @@ export interface NodeInfo {
   count: number
   peers: { configured: number; online: number }
   invite?: string
+  shareKey?: string
 }
 export interface Page { nodeId: string; cursor: number; more: boolean; events: unknown[] }
 

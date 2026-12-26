@@ -17,6 +17,7 @@ docs/node.zh.md
 docs/relay.en.png
 docs/relay.zh.png
 index.html
+node/desktop.ts
 node/lan.ts
 node/limits.ts
 node/main.ts
@@ -50,8 +51,10 @@ tests/browser/limits.spec.mjs
 tests/browser/nearby.spec.mjs
 tests/browser/offline.spec.mjs
 tests/browser/relay.spec.mjs
+tests/browser/share.spec.mjs
 tests/browser/source.spec.mjs
 tests/browser/update.spec.mjs
+tests/desktop.test.mjs
 tests/events.test.mjs
 tests/invite.test.mjs
 tests/limits.test.mjs

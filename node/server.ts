@@ -1,4 +1,5 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
+import type { Desktop } from './desktop.js'
 import { Limited } from '../shared/limits.js'
 import { CapacityError, type Store } from './store.js'
 
@@ -8,6 +9,7 @@ export interface ServerOptions {
   serveApp?: AppHandler
   peers?: () => { configured: number; online: number }
   invite?: string
+  desktop?: Desktop
   allow?: (req: IncomingMessage, res: ServerResponse) => boolean
 }
 
@@ -31,7 +33,7 @@ async function readBody(req: IncomingMessage) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-export function createHandler({store, serveApp, peers, invite, allow}: ServerOptions): http.RequestListener {
+export function createHandler({store, serveApp, peers, invite, desktop, allow}: ServerOptions): http.RequestListener {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -41,9 +43,19 @@ export function createHandler({store, serveApp, peers, invite, allow}: ServerOpt
       if (allow && !allow(req,res)) return
       const url = new URL(req.url ?? '/', 'http://localhost')
       const path = url.pathname
+      if (desktop && (path === '/api/v1/sharing/start' || path === '/api/v1/sharing/stop')) {
+        req.resume()
+        if (!desktop.authorized(req)) return json(res,403,{error:'local_only'})
+        try {
+          await desktop.set(path.endsWith('/start'))
+          return json(res,200,desktop.info(req))
+        } catch {
+          return json(res,409,{error:'network_unavailable'})
+        }
+      }
       if (path === '/api/v1/info' && req.method === 'GET') {
         return json(res, 200, {
-          version: 1, nodeId: store.id, count: store.count, invite,
+          version: 1, nodeId: store.id, count: store.count, invite, ...desktop?.info(req),
           peers: peers?.() ?? { configured: 0, online: 0 }
         })
       }

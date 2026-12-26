@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createServer as httpsServer } from 'node:https'
+import { Desktop } from './desktop.js'
 import { appFiles } from './static.js'
 import { join } from 'node:path'
 import { connectPeers, peerOrigins } from './peers.js'
@@ -25,10 +26,10 @@ const publicURL = process.env.EMBER_PUBLIC_URL
 if (publicURL && (!invitation(publicURL) || !publicURL.startsWith('https://'))) {
   throw new Error('EMBER_PUBLIC_URL must be a reachable HTTPS origin, without a path or credentials.')
 }
-if (sharing && (host !== '127.0.0.1' || !port || publicURL || process.env.EMBER_TLS_CERT || origins.length)) {
+const localMode = host === '127.0.0.1' && !!port && !publicURL && !process.env.EMBER_TLS_CERT && !origins.length
+if (sharing && !localMode) {
   throw new Error('For a local gathering, use loopback and a fixed port without TLS, a public URL or upstream peers.')
 }
-const lan = sharing ? localShare(chooseAdapter(process.env.EMBER_LAN_IP),port) : undefined
 
 mkdirSync(directory, {recursive: true, mode: 0o700})
 const store = new Store(join(directory, 'forum.sqlite'), limit, process.env.EMBER_KEY_FILE || undefined)
@@ -37,24 +38,46 @@ const cert = process.env.EMBER_TLS_CERT
 const key = process.env.EMBER_TLS_KEY
 if (Boolean(cert) !== Boolean(key)) throw new Error('Provide both EMBER_TLS_CERT and EMBER_TLS_KEY')
 const serveApp = appFiles(fileURLToPath(new URL('../../dist/', import.meta.url)))
-const options = { store, peers: peers.status, serveApp, invite:lan?.invite ?? publicURL }
-const nearby = lan && createNode({...options,allow:lan.allow})
+const base = { store, peers: peers.status, serveApp }
+async function openLocalNetwork() {
+  const lan = localShare(chooseAdapter(process.env.EMBER_LAN_IP),port)
+  const nearby = createNode({...base,invite:lan.invite,allow:lan.allow})
+  await new Promise<void>((resolve,reject) => {
+    nearby.once('error',reject)
+    nearby.listen(port,lan.host,()=>{
+      nearby.off('error',reject)
+      resolve()
+    })
+  })
+  console.log('Local sharing on. Open the forum on this computer to show the QR code. Stop with Ctrl+C.')
+  return {
+    invite:lan.invite,
+    close:()=>new Promise<void>(resolve=>{
+      nearby.close(()=>resolve())
+      nearby.closeAllConnections()
+    })
+  }
+}
+const desktop = localMode && (sharing || process.argv.includes('--desktop'))
+  ? new Desktop(port,openLocalNetwork) : undefined
+const options = { ...base, invite:publicURL, desktop }
 const server = cert && key
   ? httpsServer({cert: readFileSync(cert), key: readFileSync(key), requestTimeout: 15000, headersTimeout: 10000}, createHandler(options))
   : createNode(options)
 if (!serveApp) console.log('API only. Run npm run build:web and restart to enable the web interface.')
 server.listen(port, host, () => {
-  if (lan && nearby) nearby.listen(port, lan.host, () => {
-    console.log('Local sharing on. Open the forum on this computer to show the QR code. Stop with Ctrl+C.')
+  if (sharing) void desktop!.set(true).catch(error=>{
+    console.error('Cannot enable Wi-Fi sharing.',error.message)
+    process.exitCode = 1
+    shutdown()
   })
   const addr = server.address()
   if (addr && typeof addr === 'object') console.log('Emberbyte · ' + (cert ? 'https' : 'http') + '://' + host + ':' + addr.port)
 })
 function shutdown() {
   const drained = peers.stop()
-  const closing = [server,nearby].filter(s => s?.listening).map(s =>
-    new Promise<void>(resolve => s!.close(() => resolve())))
-  void Promise.all([drained,...closing]).then(() => store.close())
+  const closing = new Promise<void>(resolve => server.close(() => resolve()))
+  void Promise.all([drained,closing,desktop?.shutdown()]).then(() => store.close())
 }
 process.once('SIGINT', shutdown)
 process.once('SIGTERM', shutdown)

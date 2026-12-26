@@ -10,4 +10,4 @@ if [ ! -f build/node/main.js ] || [ ! -f dist/sw.js ]; then
   exit 1
 fi
 printf '%s\n' '在浏览器中打开下方地址，按 Ctrl+C 停止。' 'Open the address below in a browser. Press Ctrl+C to stop.'
-exec node --experimental-sqlite build/node/main.js
+exec node --experimental-sqlite build/node/main.js --desktop

@@ -9,11 +9,11 @@
   "scripts": {
     "build:node": "tsc -p tsconfig.node.json",
     "test": "npm run build:node && node --experimental-sqlite --test tests/*.test.mjs",
-    "start": "node --experimental-sqlite build/node/main.js",
+    "start": "node --experimental-sqlite build/node/main.js --desktop",
     "check": "tsc --noEmit -p tsconfig.web.json",
     "build:web": "npm run check && vite build && node scripts/build-source.mjs && node scripts/build-worker.mjs",
     "build": "npm run build:node && npm run build:web",
-    "test:e2e": "playwright test",
+    "test:e2e": "node --experimental-sqlite node_modules/@playwright/test/cli.js test",
     "bundle": "npm run build && node scripts/package.mjs",
     "share": "node --experimental-sqlite build/node/main.js --share"
   },

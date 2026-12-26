@@ -9,7 +9,7 @@ where node >nul 2>&1 || (
 if not exist "build\node\main.js" goto build
 if not exist "dist\sw.js" goto build
 echo Open the address below in a browser. Press Ctrl+C to stop.
-node --experimental-sqlite build/node/main.js
+node --experimental-sqlite build/node/main.js --desktop
 if errorlevel 1 pause
 exit /b
 :build

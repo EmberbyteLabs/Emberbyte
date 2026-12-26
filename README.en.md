@@ -39,15 +39,11 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On first use the browser au
 
 ## Scan once on the same Wi-Fi
 
-On a trusted local network or hotspot, stop the regular node and run the following command.
-
-```sh
-npm run share
-```
-
-1. Open [the forum](http://127.0.0.1:4173) on the computer. Select **Invite** to show or save the QR image.
+1. Open [the forum](http://127.0.0.1:4173) on your computer. Select **Invite** → **Start Wi-Fi sharing** to show or save the QR code.
 2. Join the same Wi-Fi on your phone. Scan with the normal camera and tap the link to enter the feed. A temporary device identity is created automatically. Tap **+** to write. No internet, email or password is required.
-3. Press `Ctrl+C` on the computer to stop. Restarting generates a new code and keeps the discussions. A regular `npm start` still defaults to loopback only.
+3. Choose **Invite** → **Stop Wi-Fi sharing** on the computer. The old code and mobile sessions expire. The forum stays available on the computer. Starting again creates a fresh code and keeps the discussions.
+
+The node starts on loopback only by default. Run `npm run share` to enable local sharing at startup. Press `Ctrl+C` to stop the entire node.
 
 All web assets come from this computer. In a simulated first visit from a mobile Chromium browser, the empty feed transferred about 120 KiB of gzip-enabled web assets, excluding posts, API responses and protocol overhead.
 
