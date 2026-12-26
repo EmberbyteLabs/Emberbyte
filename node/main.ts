@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { connectPeers, peerOrigins } from './peers.js'
 import { createNode } from './server.js'
 import { Store } from './store.js'
 
@@ -10,15 +11,21 @@ const limit = Number(process.env.EMBER_LIMIT ?? 20000)
 if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT')
 if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('Invalid EMBER_LIMIT')
 
+const origins = peerOrigins(process.env.EMBER_PEERS)
+const interval = Number(process.env.EMBER_SYNC_MS ?? 10000)
+if (!Number.isSafeInteger(interval) || interval < 1000 || interval > 3600000) throw new Error('Invalid EMBER_SYNC_MS')
+
 mkdirSync(directory, {recursive: true, mode: 0o700})
 const store = new Store(join(directory, 'forum.sqlite'), limit)
-const server = createNode({store})
+const peers = connectPeers(store, origins, interval)
+const server = createNode({store, peers: peers.status})
 server.listen(port, host, () => {
   const addr = server.address()
   if (addr && typeof addr === 'object') console.log('Emberbyte · http://' + host + ':' + addr.port)
 })
 function shutdown() {
-  server.close(() => store.close())
+  const drained = peers.stop()
+  server.close(() => { void drained.then(() => store.close()) })
 }
 process.once('SIGINT', shutdown)
 process.once('SIGTERM', shutdown)

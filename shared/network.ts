@@ -1,0 +1,73 @@
+import { batchSize, type Entry } from './events.js'
+
+export interface NodeInfo {
+  version: 1
+  nodeId: string
+  count: number
+  peers: { configured: number; online: number }
+}
+export interface Page { nodeId: string; cursor: number; more: boolean; events: unknown[] }
+
+export class NetworkError extends Error {
+  constructor(public readonly status: number) { super('Node returned HTTP ' + status) }
+}
+
+const natural = (num: unknown) => Number.isSafeInteger(num) && Number(num) >= 0
+
+// Peers may be untrusted. Bound response size and time, including on streamed responses.
+async function request(origin: string, path: string, events?: Entry[]) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 8000)
+  try {
+    const response = await fetch(origin + '/api/v1/' + path, {
+      signal: controller.signal, redirect: 'error', cache: 'no-store', credentials: 'omit',
+      ...(events ? {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ events })
+      } : {})
+    })
+    if (!response.ok || !response.body) {
+      await response.body?.cancel()
+      throw new NetworkError(response.status)
+    }
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder('utf-8', { fatal: true })
+    let size = 0
+    let data = ''
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > 512 * 1024) {
+        await reader.cancel()
+        throw new Error('Oversized response')
+      }
+      data += decoder.decode(value, { stream: true })
+    }
+    return JSON.parse(data + decoder.decode())
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function nodeInfo(origin: string): Promise<NodeInfo> {
+  const info = await request(origin, 'info')
+  if (info?.version !== 1 || typeof info.nodeId !== 'string' ||
+      !/^[a-f0-9-]{36}$/.test(info.nodeId) || !natural(info.count) ||
+      !natural(info.peers?.online) || !natural(info.peers?.configured)) throw new Error('Invalid node')
+  return info
+}
+
+export async function pull(origin: string, id: string, after: number): Promise<Page> {
+  const page = await request(origin, 'events?after=' + after)
+  if (page?.nodeId !== id || !Array.isArray(page.events) || page.events.length > batchSize ||
+      page.cursor !== after + page.events.length || typeof page.more !== 'boolean' ||
+      (page.more && !page.events.length)) throw new Error('Invalid page')
+  return page
+}
+
+export async function push(origin: string, id: string, events: Entry[]): Promise<number> {
+  const ack = await request(origin, 'events', events)
+  if (ack?.nodeId !== id || !natural(ack.added) || ack.added > events.length) throw new Error('Invalid receipt')
+  return ack.added
+}
