@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build:node": "tsc -p tsconfig.node.json",
-    "test": "npm run build:node && node --experimental-sqlite --test tests/*.test.mjs"
+    "test": "npm run build:node && node --experimental-sqlite --test tests/*.test.mjs",
+    "start": "node --experimental-sqlite build/node/main.js"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

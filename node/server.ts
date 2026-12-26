@@ -1,0 +1,87 @@
+import http, { type IncomingMessage, type ServerResponse } from 'node:http'
+import { CapacityError, type Store } from './store.js'
+
+export type AppHandler = (path: string, res: ServerResponse) => void
+export interface ServerOptions {
+  store: Store
+  serveApp?: AppHandler
+  peers?: () => { configured: number; online: number }
+}
+
+function json(res: ServerResponse, code: number, data: unknown) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+  res.end(JSON.stringify(data))
+}
+
+class TooLarge extends Error {}
+
+async function readBody(req: IncomingMessage) {
+  const limit = 512 * 1024
+  if (Number(req.headers['content-length']) > limit) throw new TooLarge()
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length
+    if (size > limit) throw new TooLarge()
+    chunks.push(chunk)
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+}
+
+export function createHandler({store, serveApp, peers}: ServerOptions): http.RequestListener {
+  return async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+    res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+    try {
+      const url = new URL(req.url ?? '/', 'http://localhost')
+      const path = url.pathname
+      if (path === '/api/v1/info' && req.method === 'GET') {
+        return json(res, 200, {
+          version: 1, nodeId: store.id, count: store.count,
+          peers: peers?.() ?? { configured: 0, online: 0 }
+        })
+      }
+      if (path === '/api/v1/events') {
+        if (req.method === 'GET') {
+          const cursor = url.searchParams.get('after') ?? '0'
+          if (!/^\d{1,15}$/.test(cursor) || Number(cursor) > store.count) {
+            return json(res, 400, {error: 'invalid_cursor'})
+          }
+          return json(res, 200, store.page(Number(cursor)))
+        }
+        if (req.method !== 'POST') return json(res, 405, {error:'method'})
+        if (req.headers['sec-fetch-site'] === 'cross-site') return json(res, 403, {error:'cross_site'})
+        if (req.headers['content-type']?.split(';')[0]?.trim() !== 'application/json') {
+          req.resume()
+          return json(res, 415, {error:'json_required'})
+        }
+        const input = await readBody(req)
+        try {
+          return json(res, 200, await store.merge(input?.events))
+        } catch (err) {
+          if (err instanceof CapacityError) return json(res, 507, {error: 'node_full'})
+          if (err instanceof Error && err.message.startsWith('Invalid ')) {
+            return json(res, 400, {error:'invalid_events'})
+          }
+          throw err
+        }
+      }
+      if (serveApp && (req.method === 'GET' || req.method === 'HEAD')) return serveApp(path, res)
+      json(res, 404, {error:'not_found'})
+    } catch (err) {
+      if (res.headersSent || res.destroyed) return
+      if (err instanceof TooLarge) {
+        req.resume()
+        return json(res, 413, {error: 'too_large'})
+      }
+      if (err instanceof SyntaxError || err instanceof URIError) return json(res, 400, {error:'bad_request'})
+      json(res, 500, {error:'internal_error'})
+    }
+  }
+}
+
+export function createNode(options: ServerOptions) {
+  return http.createServer({requestTimeout: 15_000, headersTimeout: 10_000}, createHandler(options))
+}
