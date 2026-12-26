@@ -229,6 +229,14 @@ export function AboutPanel({close,offline,software}:{close:()=>void;offline:Offl
       <h3>Emberbyte · AGPL-3.0-only</h3>
       <p>{t('© 2026 EmberbyteLabs。按 GNU AGPL 第 3 版提供，不附带担保。可从在线节点下载对应源码。','© 2026 EmberbyteLabs. Provided under GNU AGPL v3 only, without warranty. Source is available from this node when online.')}</p>
       <a href="/emberbyte-source.zip" download>{t('下载此节点的源码（ZIP）','Download this node’s source (ZIP)')}</a>
+      <details className="developer-files">
+        <summary>{t('通信协议与二次开发','Protocol and developer tools')}</summary>
+        <p>{t('源码包里的 protocol 目录包含通信规范、独立客户端和验签样例。也可以单独下载接口文件。','The protocol folder in the source ZIP includes the specification, a standalone client and test vectors. Download individual contracts below.')}</p>
+        <div className="hrow">
+          <a href="/openapi.json" download>OpenAPI 3.1</a>
+          <a href="/event.schema.json" download>JSON Schema</a>
+        </div>
+      </details>
       <div className="hrow">
         <a href="/license.txt" target="_blank" rel="noreferrer">{t('许可证','License')}</a>
         <a href="/THIRD_PARTY.md" target="_blank" rel="noreferrer">{t('第三方声明','Third-party notices')}</a>

@@ -217,7 +217,7 @@ These POSTs belong only to the local desktop page. Keep them off public manageme
 | `/api/v1/release/{sha256}.zip` | Fetch the current signed release from the official source if missing and return the ZIP on success |
 | `/api/v1/updates/enable`, `/api/v1/updates/disable` | Persist the automatic installation preference for this data directory. Return `enabled`, `phase`, `version` and optional `failed` |
 
-The web origin supplies the PWA. Its service worker checks a complete static asset set before activation. Nodes offer corresponding build sources and notices at `/emberbyte-source.zip`, `/license.txt` and `/THIRD_PARTY.md`. First use still requires trust in the origin. Passwords, device private keys, database keys and private publishing keys never belong in the public protocol.
+The web origin supplies the PWA. Its service worker checks a complete static asset set before activation. Nodes offer corresponding build sources and notices at `/emberbyte-source.zip`, `/license.txt` and `/THIRD_PARTY.md`. Full builds starting with 0.3.0 also serve static contracts at `/openapi.json` and `/event.schema.json`. First use still requires trust in the origin. Passwords, device private keys, database keys and private publishing keys never belong in the public protocol.
 
 [Proof verification](../shared/release.ts) · [Publishing](../scripts/release.mjs) · [Relay read-back](../scripts/announce.mjs) · [Node caching](../node/releases.ts) · [Browser checks](../web/releases.ts) · [Desktop controls](../node/desktop.ts) · [Launcher](../node/supervisor.ts) · [Web updates](../web/worker.js)
 

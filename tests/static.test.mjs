@@ -16,6 +16,10 @@ test('only built app files are served and requests cannot walk out of the public
   writeFileSync(join(dir,'emberbyte-source.zip'),'sources')
   writeFileSync(join(dir,'backup.zip'),'private')
   writeFileSync(join(dir,'secrets.txt'),'private')
+  writeFileSync(join(dir,'openapi.json'),'contract')
+  writeFileSync(join(dir,'event.schema.json'),'schema')
+  writeFileSync(join(dir,'policy.json'),'private')
+  writeFileSync(join(dir,'versions.json'),'private')
   if (process.platform!=='win32') symlinkSync(dir,join(dir,'loop'))
   const send=appFiles(dir)
   function serve(path) {
@@ -25,7 +29,9 @@ test('only built app files are served and requests cannot walk out of the public
   }
   assert.deepEqual(serve('/'),[200,'home'])
   assert.deepEqual(serve('/emberbyte-source.zip'),[200,'sources'])
-  for (const path of ['/backup.zip','/secrets.txt','/.local.js','/data.sqlite','/loop/index.html','/../index.html','/.git/config']) {
+  assert.deepEqual(serve('/openapi.json'),[200,'contract'])
+  assert.deepEqual(serve('/event.schema.json'),[200,'schema'])
+  for (const path of ['/versions.json','/policy.json','/backup.zip','/secrets.txt','/.local.js','/data.sqlite','/loop/index.html','/../index.html','/.git/config']) {
     assert.deepEqual(serve(path),[404,undefined])
   }
 })

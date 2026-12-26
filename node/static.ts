@@ -35,11 +35,12 @@ export function appFiles(root: string): AppHandler | undefined {
       const key = prefix + '/' + entry.name
       const type = key === '/emberbyte-source.zip' ? 'application/zip'
         : key === '/license.txt' || key === '/THIRD_PARTY.md' ? 'text/plain; charset=utf-8'
+        : key === '/openapi.json' || key === '/event.schema.json' ? 'application/json; charset=utf-8'
         : mime.get(extname(entry.name))
       if (entry.isDirectory()) collect(path, key)
       else if (entry.isFile() && type) {
         const bytes = readFileSync(path)
-        const text = type.startsWith('text/') || type === 'image/svg+xml' || type === 'application/manifest+json'
+        const text = type.startsWith('text/') || type.startsWith('application/json') || type === 'image/svg+xml' || type === 'application/manifest+json'
         const gzip = text && bytes.length >= 512 ? gzipSync(bytes) : undefined
         files.set(key, {type, bytes, gzip: gzip && gzip.length < bytes.length ? gzip : undefined})
       }

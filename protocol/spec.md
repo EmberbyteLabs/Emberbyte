@@ -217,7 +217,7 @@
 | `/api/v1/release/{sha256}.zip` | 缺少时尝试从正式渠道取得当前签名包，成功后返回 ZIP |
 | `/api/v1/updates/enable`、`/api/v1/updates/disable` | 保存该数据目录的自动安装选择，返回 `enabled`、`phase`、`version` 和可选 `failed` |
 
-PWA 由网页来源提供，Service Worker 校验整组静态资源后才激活。节点通过 `/emberbyte-source.zip`、`/license.txt` 和 `/THIRD_PARTY.md` 提供实际构建源码与许可。首次加载仍要信任网页来源。口令、设备私钥、节点数据库密钥和发布私钥都不属于公开协议。
+PWA 由网页来源提供，Service Worker 校验整组静态资源后才激活。节点通过 `/emberbyte-source.zip`、`/license.txt` 和 `/THIRD_PARTY.md` 提供实际构建源码与许可。0.3.0 起完整构建还在 `/openapi.json`、`/event.schema.json` 提供静态接口定义。首次加载仍要信任网页来源。口令、设备私钥、节点数据库密钥和发布私钥都不属于公开协议。
 
 [公告校验](../shared/release.ts) · [发布工具](../scripts/release.mjs) · [中继回读](../scripts/announce.mjs) · [节点缓存](../node/releases.ts) · [浏览器核验](../web/releases.ts) · [桌面权限](../node/desktop.ts) · [启动器](../node/supervisor.ts) · [网页更新](../web/worker.js)
 

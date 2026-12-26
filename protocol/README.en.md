@@ -11,6 +11,8 @@ Build your own reader, implement a node or check signatures offline. The default
 | Add offline exchange, a mobile client or alternative ranking | [Merge and rank](spec.en.md#5-thread-merge-and-ranking) · [QR, files and WebRTC](spec.en.md#6-qr-entry-files-and-nearby-exchange) |
 | Distribute a custom build | [Software updates](spec.en.md#7-software-announcements-downloads-and-installation) · [Evolution](spec.en.md#8-compatibility-and-extensions) |
 
+On a full node starting with 0.3.0, open **About Emberbyte → Protocol and developer tools** for `/openapi.json` and `/event.schema.json`. The same panel offers the protocol, tools and full implementation in the source ZIP. Check the origin before use.
+
 ## Start offline
 
 Run from the repository root. The first command needs Node.js 22.12+ and just two files, `client.mjs` and `vectors.json`. It makes no network requests.

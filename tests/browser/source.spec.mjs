@@ -19,6 +19,17 @@ test('the About panel offers this build’s source and license without including
     expect(actual && Buffer.from(actual).equals(readFileSync(file)),file).toBe(true)
   }
   expect(Object.keys(zip).some(file=>/\/(\.git\/|\.emberbyte|\.env)|\.(key|pem|sqlite)/.test(file))).toBe(false)
+  await page.setViewportSize({width:320,height:640})
+  await dialog.getByText('通信协议与二次开发',{exact:true}).click()
+  for (const [name,file] of [['OpenAPI 3.1','openapi.json'],['JSON Schema','event.schema.json']]) {
+    const pending=page.waitForEvent('download')
+    await dialog.getByRole('link',{name,exact:true}).click()
+    const download=await pending
+    expect(download.suggestedFilename()).toBe(file)
+    expect(readFileSync(await download.path()).equals(readFileSync('protocol/'+file))).toBe(true)
+    expect((await fetch(origin+'/'+file)).headers.get('content-type')).toContain('application/json')
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false)
   expect(await (await fetch(origin+'/license.txt')).text()).toContain('GNU AFFERO GENERAL PUBLIC LICENSE')
   expect(await (await fetch(origin+'/THIRD_PARTY.md')).text()).toContain('jsqr')
 })
