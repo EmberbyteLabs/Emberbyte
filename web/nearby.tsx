@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Camera, Check, FileImage, QrCode, Radio, RefreshCw, ShieldAlert } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Pair, type PairProgress } from './pair'
@@ -24,6 +24,29 @@ async function photoText(file: File) {
     if (!code || code.data.length > 8192 || !code.data.startsWith('EMBERBYTE-PAIR-1 ')) throw new Error('Invalid code')
     return code.data
   } finally { image.close() }
+}
+
+// Dense connection offers can contain hundreds of characters. Avoid uneven
+// QR squares on low-DPI screens by allocating whole device pixels per module.
+function PairCode({signal}:{signal:string}) {
+  const ref = useRef<SVGSVGElement>(null)
+  const [size,setSize] = useState(300)
+  useLayoutEffect(()=>{
+    const image = ref.current!
+    const frame = image.parentElement!
+    const fit = () => {
+      const ratio = window.devicePixelRatio || 1
+      const cells = image.viewBox.baseVal.width
+      const available = Math.min(360,frame.clientWidth)
+      const unit = Math.floor(available * ratio / cells)
+      setSize(unit >= 3 ? unit * cells / ratio : available)
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  },[signal])
+  return <div className="qr"><QRCodeSVG ref={ref} size={size} value={signal} marginSize={4} level="L" boostLevel={false}/></div>
 }
 
 function ReadCode({ invite, submit }: {invite: boolean; submit: (value: string) => void}) {
@@ -130,7 +153,7 @@ export function NearbyPanel({forum,close}: {forum: Forum; close:()=>void}) {
       {(stage === 'offer' || stage === 'answer') && <>
         <h3>{stage === 'offer' ? t('请对方读取邀请码','Show your invitation') : t('请发起人读取回执码','Show the response to the sender')}</h3>
         {new TextEncoder().encode(signal).length <= 2900 ?
-          <div className="qr"><QRCodeSVG size={300} value={signal} marginSize={4} level="L" boostLevel={false}/></div>
+          <PairCode signal={signal}/>
           : <p>{t('配对信息较长，请复制文本。','Signal too long for QR. Copy the text instead.')}</p>}
         <p className="muted">{t('保持页面打开，三分钟内完成配对和交换。','Leave this open. Finish pairing and sharing within three minutes.')}</p>
         <div className="hrow">
