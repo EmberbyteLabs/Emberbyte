@@ -1,6 +1,6 @@
 import { build } from 'vite'
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { defaults } from '../build/shared/relays.js'
 
 // A single in-package page for both native platforms. No development server,
@@ -11,7 +11,7 @@ const result=await build({
   configFile:false,publicDir:false,logLevel:'error',
   define:{'process.env.NODE_ENV':'"production"'},
   build:{
-    write:false,cssCodeSplit:false,assetsInlineLimit:1024*1024,
+    write:false,license:{fileName:'THIRD_PARTY.md'},cssCodeSplit:false,assetsInlineLimit:1024*1024,
     lib:{entry:'web/main.tsx',name:'Emberbyte',formats:['iife']},
     rolldownOptions:{output:{codeSplitting:false}}
   }
@@ -29,6 +29,10 @@ const integrity=code=>"'sha256-"+createHash('sha256').update(code).digest('base6
 const endpoints=offline?'':defaults.join(' ')
 const policy="default-src 'none'; script-src "+integrity(js)+"; style-src "+integrity(css)+
   "; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src "+(endpoints||"'none'")
+const thirdParty=files.find(file=>file.fileName==='THIRD_PARTY.md')?.source
+if (!thirdParty || !String(thirdParty).includes('@noble/curves')) throw new Error('Missing mobile dependency notices')
+const notices=[readFileSync('NOTICE','utf8'),readFileSync('LICENSE','utf8'),String(thirdParty)].join('\n\n')
+  .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const html=`<!doctype html><html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${policy}">
@@ -36,7 +40,7 @@ const html=`<!doctype html><html lang="zh-CN"><head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="emberbyte-device" content="${endpoints}" data-native="1"${offline?' data-nearby="only"':''}>
 <title>Emberbyte</title><style>${css}</style>
-</head><body><div id="root"></div><script>${js}</script></body></html>`
+</head><body><div id="root"></div><div id="emberbyte-notices" hidden>${notices}</div><script>${js}</script></body></html>`
 mkdirSync(output,{recursive:true})
 writeFileSync(output+'/index.html',html)
 console.log(output+'/index.html',Buffer.byteLength(html),'bytes')

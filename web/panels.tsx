@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, Check, CircleHelp, FileDown, FileUp, Globe2, QrCode, Radio, RefreshCw, ShieldCheck } from 'lucide-react'
+import { version } from '../package.json'
 import { QRCodeCanvas } from 'qrcode.react'
 import { nodeInfo, type NodeInfo } from '../shared/network.js'
 import { PUBLIC } from '../shared/forum.js'
@@ -299,7 +300,15 @@ export function AboutPanel({close,offline,software}:{close:()=>void;offline:Offl
       <hr/>
       <h3>Emberbyte · AGPL-3.0-only</h3>
       <p>{t('© 2026 EmberbyteLabs。按 GNU AGPL 第 3 版提供，不附带担保。可从在线节点下载对应源码。','© 2026 EmberbyteLabs. Provided under GNU AGPL v3 only, without warranty. Source is available from this node when online.')}</p>
-      {device?.native ? <a href="https://github.com/EmberbyteLabs/Emberbyte" target="_blank" rel="noreferrer">{t('查看应用和协议源码 ↗','Application and protocol source ↗')}</a> : <>
+      {device?.native ? <>
+        <a href={'https://github.com/EmberbyteLabs/Emberbyte/tree/v'+version} target="_blank" rel="noreferrer">
+          {t('查看应用和协议源码','Application and protocol source')} · v{version} ↗
+        </a>
+        <details className="developer-files">
+          <summary>{t('许可证与第三方声明','License and third-party notices')}</summary>
+          <pre className="archive-text" lang="en">{document.getElementById('emberbyte-notices')?.textContent}</pre>
+        </details>
+      </> : <>
       <a href="./emberbyte-source.zip" download>{t('下载此节点的源码（ZIP）','Download this node’s source (ZIP)')}</a>
       <details className="developer-files">
         <summary>{t('通信协议与二次开发','Protocol and developer tools')}</summary>
