@@ -22,8 +22,11 @@ node/desktop.ts
 node/lan.ts
 node/limits.ts
 node/main.ts
+node/outbox.ts
 node/peers.ts
+node/relays.ts
 node/server.ts
+node/socket.ts
 node/static.ts
 node/storage-key.ts
 node/store.ts
@@ -37,8 +40,10 @@ public/icon-512.png
 public/maskable-512.png
 scripts/archive.mjs
 scripts/build-source.mjs
+scripts/build-transport.mjs
 scripts/build-worker.mjs
 scripts/package.mjs
+shared/envelope.ts
 shared/events.ts
 shared/forum.ts
 shared/invite.ts
@@ -47,6 +52,7 @@ shared/network.ts
 shared/portable.ts
 shared/threads.ts
 sources.txt
+tests/browser/commons.spec.mjs
 tests/browser/fixture.mjs
 tests/browser/forum.spec.mjs
 tests/browser/limits.spec.mjs
@@ -64,6 +70,8 @@ tests/limits.test.mjs
 tests/local.test.mjs
 tests/node.test.mjs
 tests/peers.test.mjs
+tests/relay.mjs
+tests/relays.test.mjs
 tests/static.test.mjs
 tests/storage.test.mjs
 tsconfig.node.json

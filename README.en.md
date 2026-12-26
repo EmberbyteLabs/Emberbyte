@@ -16,6 +16,8 @@ We built Emberbyte to resist censorship through network firewalls and the arbitr
 
 Emberbyte is a decentralized forum run by its community. You can post from your phone, save a copy on a home computer or exchange posts with someone nearby. If the original site goes offline, anyone with a copy can keep the conversation going.
 
+**Every installation joins the same public forum.** Each computer stores a replica and connects to three independent public relays. There is no server address to enter. New readers can see retained discussions, and replies and votes travel back. Offline posts are queued for reconnection. Older local records stay separate.
+
 <details>
 <summary>Preview the forum on mobile and desktop</summary>
 
@@ -24,13 +26,13 @@ Emberbyte is a decentralized forum run by its community. You can post from your 
   <img src="docs/forum.en.png" width="73%" alt="The desktop feed and invitation button">
 </p>
 
-The screenshots show fictional posts. A new node starts with an empty feed.
+The screenshots show fictional posts. Your feed depends on which records have reached your node.
 
 </details>
 
 ## Scan to join
 
-Already have a QR code? Connect to the same Wi-Fi or hotspot, scan with your phone’s camera, open the link and tap **+ Post**. No installation, email, password or internet connection required.
+Already have a QR code? Connect to the same Wi-Fi or hotspot, scan with your phone’s camera, open the link and tap **+ Post**. Local access needs no installation, email, password or internet connection. Cross-network sync needs the computer to reach a relay.
 
 **Inviting people nearby?** [Start the forum](#quick-start) on your computer first.
 
@@ -39,7 +41,7 @@ Already have a QR code? Connect to the same Wi-Fi or hotspot, scan with your pho
 3. Select **Stop Wi-Fi sharing** to revoke the code. A new session gets a fresh code. Downloaded copies remain on phones. An old tab’s outbox stays separate from the next session.
 
 > [!IMPORTANT]
-> Use the **0.1.0 preview** for public discussions on a small, trusted network. Anyone on the subnet with the code can read, post and reshare the link. Local HTTP is unencrypted and cannot prevent eavesdropping or page substitution. Each phone gets a temporary identity for that tab session. For a persistent identity, see [Install on a phone](#install-on-a-phone).
+> **Posts are public on the Internet by default.** Stopping Wi-Fi sharing only closes the invitation. Use a trusted network. Anyone on the subnet with the code can read, post and reshare the link. Local HTTP is unencrypted and cannot prevent eavesdropping or page substitution. Each phone gets a temporary identity for that tab session. For a persistent identity, see [Install on a phone](#install-on-a-phone).
 
 ## Quick start
 
@@ -55,7 +57,7 @@ npm start
 
 Open **[http://127.0.0.1:4173](http://127.0.0.1:4173/)**. Your browser creates a local signing identity without collecting a hardware serial number. Browsing leaves no public registration record. Open the avatar menu and select **English**.
 
-By default, only your computer can connect. To enable Wi-Fi sharing at startup, replace the last command with `npm run share`. Press `Ctrl+C` to stop the node.
+The web server listens on loopback by default. The node makes outbound connections to public relays. They can see the node’s IP and may store posts and reactions. For an isolated trial, set `EMBER_NETWORK=local` before startup. To enable Wi-Fi sharing at startup, replace the last command with `npm run share`. Press `Ctrl+C` to stop the node.
 
 <details>
 <summary>Already have a ZIP file?</summary>
@@ -97,7 +99,9 @@ This is a one-time WebRTC exchange without a public signaling service. Pair only
 
 ## Run your own nodes
 
-Any computer running Emberbyte can keep a copy of the discussion. Once you configure peers, nodes periodically exchange the records each one is missing.
+Open **Node & sync** to see connected relays and unconfirmed deliveries. An unconfirmed record is saved on your node and waiting for a relay to accept it. Relays can refuse, throttle or discard records, or go offline. Views can differ. Nodes without a common reachable relay can still use explicit peers, nearby exchange and files.
+
+The default forum is `emberbyte-main-v1`. Read 0.1 data with `EMBER_NETWORK=local npm start` at the original data directory and browser origin. Legacy identities, aliases and outgoing records stay separate. Legacy signatures cannot be imported directly into the public forum.
 
 <details>
 <summary>Try a three-node relay on one computer</summary>
@@ -106,20 +110,20 @@ To try three nodes on one computer, run each command from the project directory 
 
 ```sh
 # A
-PORT=4173 EMBER_DATA=.emberbyte/a npm start
+EMBER_NETWORK=local PORT=4173 EMBER_DATA=.emberbyte/a npm start
 
 # B
-PORT=4174 EMBER_DATA=.emberbyte/b EMBER_PEERS=http://127.0.0.1:4173 npm start
+EMBER_NETWORK=local PORT=4174 EMBER_DATA=.emberbyte/b EMBER_PEERS=http://127.0.0.1:4173 npm start
 
 # C
-PORT=4175 EMBER_DATA=.emberbyte/c EMBER_PEERS=http://127.0.0.1:4174 npm start
+EMBER_NETWORK=local PORT=4175 EMBER_DATA=.emberbyte/c EMBER_PEERS=http://127.0.0.1:4174 npm start
 ```
 
 Post on A. Once [B](http://127.0.0.1:4174) has the post, stop A. Reply on [C](http://127.0.0.1:4175). Restart A once B has the reply. All three should converge. Each configured peer is contacted every ten seconds by default. Only one side needs to list the other. Across machines, substitute reachable addresses you trust.
 
 </details>
 
-[Node configuration, backups, upgrades and limits](docs/node.en.md) · [Three-node test](tests/browser/relay.spec.mjs) · [Early simulation](docs/demo.html) (download and open locally for an illustration)
+[Node configuration, backups, upgrades and limits](docs/node.en.md) · [Public relay outage test](tests/browser/commons.spec.mjs) · [Three-node test](tests/browser/relay.spec.mjs) · [Early simulation](docs/demo.html) (download and open locally for an illustration)
 
 ## Spam controls
 

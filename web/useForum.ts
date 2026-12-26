@@ -107,6 +107,13 @@ export function useForum(forumId: ForumId) {
     }
   }, [session, paused, sync])
 
+  // Refresh a pending public receipt promptly, then return to normal polling.
+  useEffect(() => {
+    if (!info?.relays?.pending || paused || syncing) return
+    const timer = setTimeout(()=>{ if (!document.hidden) void sync() },2500)
+    return ()=>clearTimeout(timer)
+  }, [info,paused,syncing,sync])
+
   async function added(list: Entry[]) {
     if (!session || !list.length) return
     ++refreshId.current

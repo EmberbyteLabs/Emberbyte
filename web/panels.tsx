@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, Check, CircleHelp, FileDown, FileUp, Globe2, QrCode, Radio, RefreshCw, ShieldCheck } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { nodeInfo, type NodeInfo } from '../shared/network.js'
+import { PUBLIC } from '../shared/forum.js'
 import { invitation } from '../shared/invite.js'
 import { validAlias, type Entry } from '../shared/events.js'
 import type { Offline } from './offline'
@@ -86,7 +87,14 @@ export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearb
         <div className="hrow"><Globe2/><strong>{location.host}</strong><span className="right">{statusName(forum.phase,t)}</span></div>
         <p className="muted">{t('最近同步','Last sync')} · {forum.lastSync ? new Date(forum.lastSync).toLocaleTimeString() : '—'}</p>
         <p>{t('本机记录','Local records')} {forum.records.length} · {t('待同步','Pending')} {forum.pending.size}</p>
-        <p>{t('已连接的远端节点','Connected peers')} {forum.info ? forum.info.peers.online+' / '+forum.info.peers.configured : '—'}</p>
+        {forum.forumId === PUBLIC ? <>
+          <p><strong>{t('公共广场','Public forum')}</strong> · {PUBLIC}</p>
+          <p>{t('在线中继','Online relays')} {forum.info?.relays ? forum.info.relays.online+' / '+forum.info.relays.configured : '—'}
+            {' · '}{t('待中继确认','Unconfirmed')} {forum.info?.relays?.pending ?? '—'}</p>
+          <p className="muted">{t('各安装共享同一广场。公开发言和点赞可被保存，中继能看到节点出口 IP。暂停本页不会停止节点转发。','All installations share this forum. Relays can see the node’s IP and store public posts and reactions. Pausing this page does not stop the node.')}</p>
+        </> : <p>{t('本地模式 · 未接入公共广场','Local mode · Public relays off')}</p>}
+        {(forum.forumId !== PUBLIC || !!forum.info?.peers.configured) &&
+          <p>{t('已连接的远端节点','Connected peers')} {forum.info ? forum.info.peers.online+' / '+forum.info.peers.configured : '—'}</p>}
       </div>
       <div className="hrow">
         <button className="secondary" onClick={()=>forum.setPaused(!forum.paused)}>
@@ -167,6 +175,7 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
           <strong>{t('打开手机相机扫一扫','Scan with your phone camera')}</strong>
           <p className="muted">{t('免安装，免登录，直接发言','No install or login. Start posting.')}</p>
         </div>
+        {forum.forumId === PUBLIC && <p>{t('扫码加入公共广场，发言会同步到互联网。','Scan to join the public forum. Posts sync to the Internet.')}</p>}
         <p className="notice"><QrCode/>{lan
           ? t('请连接同一个 Wi-Fi 或热点。持码者可以读写此论坛，停止分享后失效。HTTP 未加密。','Use the same Wi-Fi or hotspot. Anyone with this code can read and post while sharing is active. HTTP is unencrypted.')
           : t('确认网址可信后打开。','Check the website before opening.')}</p>
@@ -178,11 +187,12 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
         {local && state?.shareKey && lan && <button className="minor" onClick={()=>void change(false)}>
           {t('停止局域网分享','Stop Wi-Fi sharing')}</button>}
       </> : local && state?.shareKey ? <>
-        <h3>{t('当前仅限本机','This computer only')}</h3>
+        <h3>{t('局域网分享未开启','Wi-Fi sharing is off')}</h3>
+        {forum.forumId === PUBLIC && <p>{t('扫码进入同一个公共广场，发言会同步到互联网。','Guests enter the same public forum. Posts sync to the Internet.')}</p>}
         <p>{t('开启后，同一 Wi-Fi 或热点下的持码者可以查看和发布全部公开讨论。HTTP 未加密，请只在可信网络中使用。','Anyone with the code on the same Wi-Fi or hotspot can read and post. Use a trusted network. HTTP is unencrypted.')}</p>
         <button className="primary" onClick={()=>void change(true)}><QrCode/>{t('开启局域网分享','Start Wi-Fi sharing')}</button>
       </> : <>
-        <h3>{t('当前仅限本机','This computer only')}</h3>
+        <h3>{t('局域网分享未开启','Wi-Fi sharing is off')}</h3>
         <p>{t('用电脑开一个同 Wi-Fi 的入口。停止当前节点，在同一目录运行下方命令，刷新网页后再点扫码邀请。','To invite people on this Wi-Fi, stop the node and run this command in the same directory. Reload, then open the invitation again.')}</p>
         <code>npm run share</code>
         <p className="muted">{t('也可把节点部署在受信任的 HTTPS 地址。','A trusted HTTPS deployment also supports invitations.')}</p>

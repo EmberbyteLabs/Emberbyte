@@ -57,7 +57,12 @@ export class Store {
     return { nodeId: this.id, cursor: after + events.length, more: rows.length > batchSize, events }
   }
 
-  async merge(input: unknown, source?: string) {
+  record(id:string): Entry | undefined {
+    const row = this.db.prepare('SELECT data FROM events WHERE id=?').get(id)
+    return row && JSON.parse(unseal(this.key, this.id, id, row.data))
+  }
+
+  async merge(input: unknown, source?: string, onInsert?: (entry:Entry)=>void) {
     const events = await verifyBatch(input,this.forum)
     const insert = this.db.prepare('INSERT INTO events(id, data) VALUES (?, ?) ON CONFLICT(id) DO NOTHING')
     this.db.exec('BEGIN IMMEDIATE')
@@ -67,7 +72,11 @@ export class Store {
       let added = 0
       for (const event of events) {
         const sealed = seal(this.key, this.id, event.id, JSON.stringify(event))
-        added += Number(insert.run(event.id, sealed).changes)
+        if (insert.run(event.id, sealed).changes) {
+          added++
+          // A crash cannot separate an accepted submission from its outgoing work.
+          onInsert?.(event)
+        }
       }
       if (added && this.count > this.maxEntries) throw new CapacityError('Node full')
       this.db.exec('COMMIT')

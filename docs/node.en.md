@@ -2,7 +2,11 @@
 
 [简体中文](node.zh.md) · [Back to README](../README.en.md)
 
-One process serves the web app and the public records API. There is no fixed central node or built-in peer list. The default listener is loopback only. The node initiates connections only to configured peers. Each peer can receive **every public record** on this node, across all channels.
+Every default installation joins `emberbyte-main-v1`. The server listens on loopback while the node connects to `relay.primal.net`, `relay.nostr.net` and `nos.lol`. No public IP or port forwarding is needed. Browsers only sync with their own node. Explicit HTTP peers can also receive all channels.
+
+Nodes use [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) with kind `8077` and tag `t=emberbyte-main-v1`. They page backwards from recent history and subscribe to live records. Authors sign with Ed25519. A disposable key signs only the transport envelope, with the same outer ID for retries. Inner IDs deduplicate records and relay echoes are not rebroadcast. Relays see the node’s IP and public content. Relay policies, pagination limits, partitions and storage capacity can all affect coverage.
+
+Open **Node & sync**. An online relay has answered the subscription. Unconfirmed records are saved on the node and waiting for a positive receipt from any relay. Each outstanding copy is retried independently. A running node keeps syncing after you close the page. Stop the process to stop relay traffic.
 
 ## Configuration
 
@@ -10,10 +14,12 @@ Follow the [build instructions](../README.en.md) first. Configuration comes from
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `EMBER_NETWORK` | `public` | Shared forum. Use `local` for 0.1 records, identities and queues at the original directory, key and origin. It disables public relays but still supports local-mode peers. |
+| `EMBER_RELAYS` | Three relays above | Override with 1–8 comma-separated `wss://` URLs. Plain `ws://` is limited to numeric loopback addresses. Disjoint sets may need another sync path. |
 | `EMBER_HOST` | `127.0.0.1` | Listen address. Choose a specific interface for LAN access. |
 | `PORT` | `4173` | Listen port. `0` requests a temporary port. |
-| `EMBER_DATA` | `.emberbyte` | Private directory for `forum.sqlite`, write-ahead logs and the default key. |
-| `EMBER_KEY_FILE` | `<data directory>/forum.sqlite.key` | A 32-byte binary storage key, generated for a new database. Prefer a separate protected directory. Its parent must exist. |
+| `EMBER_DATA` | `.emberbyte` | Private directory for public `public-v1.sqlite`, local `forum.sqlite`, write-ahead logs and keys. |
+| `EMBER_KEY_FILE` | `<database path>.key` | A 32-byte binary storage key, generated for a new database. Prefer a separate protected directory. Its parent must exist. |
 | `EMBER_LIMIT` | `20000` | Maximum records. Posts, individual replies, likes and unlikes each count. |
 | `EMBER_PEERS` | Empty | Comma-separated HTTP or HTTPS origins with optional ports. |
 | `EMBER_SYNC_MS` | `10000` | Milliseconds between peer rounds. Range 1000 to 3600000. |
@@ -23,7 +29,7 @@ Run concurrent nodes with separate data directories. Keep databases, keys, TLS p
 
 ## Camera invitations
 
-The desktop launchers and `npm start` offer a sharing switch on the local page. Select **Invite** → **Start Wi-Fi sharing**, or use `npm run share` to open a second listener on one private IPv4 address at the same port as loopback. Use a fixed port without public URLs, TLS or upstream peers. If multiple adapters exist, set `EMBER_LAN_IP` to the private IPv4 address of your Wi-Fi adapter. This changes no firewall settings and creates no internet tunnel.
+The desktop launchers and `npm start` offer a sharing switch on the local page. Select **Invite** → **Start Wi-Fi sharing**, or use `npm run share` to open a second listener on one private IPv4 address at the same port as loopback. Use a fixed port without public URLs, TLS or explicit HTTP peers. Public relays still work. If multiple adapters exist, set `EMBER_LAN_IP` to the private IPv4 address of your Wi-Fi adapter. This changes no firewall settings and creates no internet tunnel.
 
 Each sharing session generates a new random link. Only the local page can turn sharing on or off. Stopping closes the LAN listener and leaves the local forum running. Joining sets an HttpOnly session cookie for this sharing session. Stopping sharing or restarting the node invalidates the previous link and session. Anyone on the same subnet with the link can join. HTTP cannot protect against interception or modification. Use this only for public discussions on a trusted network.
 

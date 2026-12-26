@@ -155,5 +155,10 @@ export async function syncOnce(db: ForumDB, origin: string, active = () => true,
     if (!more && (limitedUntil || full || batch.length < batchSize)) break
   }
   const queued = !full && !limitedUntil && active() && await db.count('pending') > 0
+  // The initial node snapshot predates any new submissions in this round.
+  if (sent && info.relays && active()) {
+    const fresh = await nodeInfo(origin)
+    if (fresh.forum === info.forum && fresh.nodeId === info.nodeId) info.relays = fresh.relays
+  }
   return { info, received: added.length, added, sent, full, limitedUntil, more: more || queued, cursor }
 }

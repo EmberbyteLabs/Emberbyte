@@ -3,9 +3,11 @@ import { localRoom } from './invite.js'
 import { Limited } from './limits.js'
 import { batchSize, type Entry } from './events.js'
 
+export interface RelayStatus { configured:number; online:number; pending:number; full:boolean }
 export interface NodeInfo {
   version: 1
   forum: ForumId
+  relays?: RelayStatus
   nodeId: string
   count: number
   peers: { configured: number; online: number }
@@ -76,6 +78,9 @@ export async function nodeInfo(origin: string): Promise<NodeInfo> {
       !natural(info.peers?.online) || !natural(info.peers?.configured)) throw new Error('Invalid node')
   if (info.forum === undefined) info.forum = LOCAL
   if (info.forum !== LOCAL && info.forum !== PUBLIC) throw new Error('Unknown forum')
+  const r = info.relays
+  if (r !== undefined && (!natural(r?.configured) || !natural(r?.online) || r.online > r.configured ||
+      !natural(r.pending) || typeof r.full !== 'boolean')) throw new Error('Invalid relay status')
   return info
 }
 

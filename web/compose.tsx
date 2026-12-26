@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Globe2, Send } from 'lucide-react'
+import { PUBLIC } from '../shared/forum.js'
 import { topics, type Topic } from '../shared/events.js'
 import { Avatar, Sheet, topicName, useText, writeError } from './ui'
 import type { Forum } from './useForum'
@@ -39,7 +40,9 @@ export function Composer({forum, initial, close, posted}: {
       <textarea value={body} onChange={e=>setBody(e.target.value)} rows={7} required maxLength={6000}
         aria-label={t('正文','Body')} placeholder={t('写下你的见闻、问题或想法…','Share a story, a question, or an idea…')}/>
       <div className="counter">{body.length} / 6000</div>
-      <p className="notice"><Globe2/>{t('这是公开帖子，联网同步后其他节点可以保留副本。请勿填写隐私信息。','This post is public. Other nodes can keep copies after sync. Avoid private information.')}</p>
+      <p className="notice"><Globe2/>{forum.forumId === PUBLIC
+        ? t('发布到公共广场。互联网上的任何人都能阅读和保存，请勿填写隐私信息。','Anyone on the Internet can read and save this post. Keep private details out.')
+        : t('这是公开帖子，联网同步后其他节点可以保留副本。请勿填写隐私信息。','This post is public. Other nodes can keep copies after sync. Avoid private information.')}</p>
       {forum.phase==='expired' && <p role="alert">{t('邀请码已失效，请复制草稿后重新扫码。','Invitation expired. Copy your draft and scan again.')}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions"><button type="button" className="secondary" onClick={cancel}>{t('取消','Cancel')}</button>

@@ -3,7 +3,7 @@ import {
   ArrowLeft, Bookmark, ChevronDown, ChevronRight, Clock3, Flame, Info, Languages, MessageSquareText,
   Network, Plus, QrCode, RefreshCw, Search, SquarePen, X
 } from 'lucide-react'
-import type { ForumId } from '../shared/forum.js'
+import { PUBLIC, type ForumId } from '../shared/forum.js'
 import { topics, type Entry, type Topic } from '../shared/events.js'
 import { ranked, threadsOf } from '../shared/threads.js'
 import logo from '../assets/emberbyte.png'
@@ -107,6 +107,9 @@ export function App({forumId}: {forumId: ForumId}) {
     all: t('广场','Explore'), mine: t('我的帖子','My posts'), saved: t('我的收藏','Bookmarks')
   }
 
+  const shared = forum.forumId === PUBLIC
+  const relays = forum.info?.relays
+  const waiting = shared && forum.phase === 'online' && (!relays?.online || !!relays.pending || relays.full)
   const empty = !query && view === 'all' && !topic && !threads.length
   const filter = view !== 'all' || topic || query
   const focusSearch = () => { setSearching(true); requestAnimationFrame(() => field.current?.focus()) }
@@ -121,8 +124,8 @@ export function App({forumId}: {forumId: ForumId}) {
         </button>
         <button className="primary publish" disabled={!ready || forum.phase==='expired'} onClick={() => open('compose')} aria-label={t('发布帖子','New post')}>
           <Plus/>{t('发帖','Post')}</button>
-        <button className={'profile ' + forum.phase} aria-label={t('菜单','Menu')} aria-haspopup="dialog"
-          title={forum.alias+' · '+statusName(forum.phase,t)} onClick={() => open('menu')}>
+        <button className={'profile ' + (waiting ? 'waiting' : forum.phase)} aria-label={t('菜单','Menu')} aria-haspopup="dialog"
+          title={forum.alias+' · '+(waiting ? t('等待公共同步','Waiting for relays') : statusName(forum.phase,t))} onClick={() => open('menu')}>
           <Avatar id={forum.who} size={35}/>
         </button>
       </div>
@@ -146,6 +149,13 @@ export function App({forumId}: {forumId: ForumId}) {
               <Network/>{statusName(forum.phase,t)} · {forum.pending.size
                 ? t(forum.pending.size+' 条记录已存本机，等待同步',forum.pending.size+' saved locally, pending sync')
                 : t('显示本机记录','Showing local records')}<ChevronRight className="right"/>
+            </button>}
+          {shared && forum.phase === 'online' && !forum.pending.size &&
+            <button className={waiting ? 'banner' : 'public-status'} onClick={()=>open('node')}>
+              <Network/>{t('公共广场','Public forum')} · {relays?.full ? t('节点已满','Node full')
+                : !relays?.online ? t('中继未连接，正在重试','Relays offline, retrying')
+                : relays.pending ? t(relays.pending+' 条待中继确认',relays.pending+' awaiting relay confirmation')
+                : t('已连接','Connected')}<ChevronRight/>
             </button>}
           {detail ? <>
             <button className="back" onClick={back}><ArrowLeft/>{t('返回','Back')}</button>
@@ -195,6 +205,7 @@ export function App({forumId}: {forumId: ForumId}) {
               : t('这里还没有帖子','No posts here yet')}</h1>
             <p>{query ? t('试试其他关键词。','Try a different search.')
               : view==='saved' ? t('收藏过的帖子会出现在这里。','Saved posts will appear here.')
+              : empty && shared ? t('在这里发帖，所有人都能看到','Anyone can read what you share here')
               : t('从第一篇帖子开始','Start the conversation')}</p>
             {query || view==='saved'
               ? <button className="secondary" onClick={()=>navigate('all')}>{t('回到广场','Explore all')}</button>

@@ -1,5 +1,7 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Desktop } from './desktop.js'
+import type { RelayStatus } from '../shared/network.js'
+import type { Entry } from '../shared/events.js'
 import { PUBLIC } from '../shared/forum.js'
 import { Limited } from '../shared/limits.js'
 import { CapacityError, type Store } from './store.js'
@@ -8,6 +10,8 @@ export type AppHandler = (path: string, res: ServerResponse) => void
 export interface ServerOptions {
   store: Store
   serveApp?: AppHandler
+  relays?: () => RelayStatus
+  onInsert?: (entry:Entry)=>void
   peers?: () => { configured: number; online: number }
   invite?: string
   desktop?: Desktop
@@ -34,7 +38,7 @@ async function readBody(req: IncomingMessage) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-export function createHandler({store, serveApp, peers, invite, desktop, allow}: ServerOptions): http.RequestListener {
+export function createHandler({store, serveApp, peers, invite, desktop, allow, onInsert, relays}: ServerOptions): http.RequestListener {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -56,7 +60,7 @@ export function createHandler({store, serveApp, peers, invite, desktop, allow}: 
       }
       if (path === '/api/v1/info' && req.method === 'GET') {
         return json(res, 200, {
-          version: 1, forum: store.forum, nodeId: store.id, count: store.count, invite, ...desktop?.info(req),
+          version: 1, forum: store.forum, relays:relays?.(), nodeId: store.id, count: store.count, invite, ...desktop?.info(req),
           peers: peers?.() ?? { configured: 0, online: 0 }
         })
       }
@@ -82,7 +86,7 @@ export function createHandler({store, serveApp, peers, invite, desktop, allow}: 
         store.ingress.request(source)
         const input = await readBody(req)
         try {
-          return json(res, 200, await store.merge(input?.events, source))
+          return json(res, 200, await store.merge(input?.events, source, onInsert))
         } catch (err) {
           if (err instanceof CapacityError) return json(res, 507, {error: 'node_full'})
           if (err instanceof Error && err.message.startsWith('Invalid ')) {

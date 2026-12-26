@@ -4,6 +4,8 @@ import { createServer as httpsServer } from 'node:https'
 import { Desktop } from './desktop.js'
 import { appFiles } from './static.js'
 import { join } from 'node:path'
+import { LOCAL, PUBLIC } from '../shared/forum.js'
+import { connectRelays, relayURLs } from './relays.js'
 import { connectPeers, peerOrigins } from './peers.js'
 import { createHandler, createNode } from './server.js'
 import { chooseAdapter, localShare } from './lan.js'
@@ -17,6 +19,10 @@ const limit = Number(process.env.EMBER_LIMIT ?? 20000)
 if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw new Error('Invalid PORT')
 if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('Invalid EMBER_LIMIT')
 
+const mode = process.env.EMBER_NETWORK ?? 'public'
+if (mode !== 'public' && mode !== 'local') throw new Error('Invalid EMBER_NETWORK, use public or local')
+const forum = mode === 'public' ? PUBLIC : LOCAL
+const urls = mode === 'public' ? relayURLs(process.env.EMBER_RELAYS) : []
 const origins = peerOrigins(process.env.EMBER_PEERS)
 const interval = Number(process.env.EMBER_SYNC_MS ?? 10000)
 if (!Number.isSafeInteger(interval) || interval < 1000 || interval > 3600000) throw new Error('Invalid EMBER_SYNC_MS')
@@ -32,13 +38,15 @@ if (sharing && !localMode) {
 }
 
 mkdirSync(directory, {recursive: true, mode: 0o700})
-const store = new Store(join(directory, 'forum.sqlite'), limit, process.env.EMBER_KEY_FILE || undefined)
+const file = forum === PUBLIC ? 'public-v1.sqlite' : 'forum.sqlite'
+const store = new Store(join(directory, file), limit, process.env.EMBER_KEY_FILE || undefined,forum)
 const peers = connectPeers(store, origins, interval)
+const relays = urls.length ? connectRelays(store,urls) : undefined
 const cert = process.env.EMBER_TLS_CERT
 const key = process.env.EMBER_TLS_KEY
 if (Boolean(cert) !== Boolean(key)) throw new Error('Provide both EMBER_TLS_CERT and EMBER_TLS_KEY')
 const serveApp = appFiles(fileURLToPath(new URL('../../dist/', import.meta.url)))
-const base = { store, peers: peers.status, serveApp }
+const base = { store, peers: peers.status, serveApp, relays:relays?.status, onInsert:relays?.enqueue }
 async function openLocalNetwork() {
   const lan = localShare(chooseAdapter(process.env.EMBER_LAN_IP),port)
   const nearby = createNode({...base,invite:lan.invite,allow:lan.allow})
@@ -66,6 +74,7 @@ const server = cert && key
   : createNode(options)
 if (!serveApp) console.log('API only. Run npm run build:web and restart to enable the web interface.')
 server.listen(port, host, () => {
+  console.log(relays ? 'Emberbyte public forum · Public records sync to independent relays.' : 'Emberbyte local mode · Public relays disabled.')
   if (sharing) void desktop!.set(true).catch(error=>{
     console.error('Cannot enable Wi-Fi sharing.',error.message)
     process.exitCode = 1
@@ -75,7 +84,7 @@ server.listen(port, host, () => {
   if (addr && typeof addr === 'object') console.log('Emberbyte · ' + (cert ? 'https' : 'http') + '://' + host + ':' + addr.port)
 })
 function shutdown() {
-  const drained = peers.stop()
+  const drained = Promise.all([peers.stop(),relays?.stop()])
   const closing = new Promise<void>(resolve => server.close(() => resolve()))
   void Promise.all([drained,closing,desktop?.shutdown()]).then(() => store.close())
 }
