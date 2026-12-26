@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { schnorr } from '@noble/curves/secp256k1.js'
 import { wrap, releaseKind, recordKind } from '../build/shared/envelope.js'
@@ -35,4 +40,22 @@ test('release progression rejects rollback, an equal-version substitution and ex
   assert.equal(allow(proof({sha256:'b'.repeat(64),expires:release.expires+1},issued+1)),false)
   assert.equal(allow(proof({expires:release.expires+1},issued+1)),true)
   assert.equal(allow(proof({version:'0.3.0'})),true)
+})
+
+test('bundling refuses to touch an archive once its release proof exists',t=>{
+  const directory=mkdtempSync(join(tmpdir(),'emberbyte-archive-test-'))
+  t.after(()=>rmSync(directory,{recursive:true,force:true}))
+  writeFileSync(join(directory,'sources.txt'),'package.json\n')
+  writeFileSync(join(directory,'package.json'),'{"version":"0.2.0"}')
+  mkdirSync(join(directory,'release'))
+  const base=join(directory,'release','Emberbyte-0.2.0')
+  writeFileSync(base+'.json',JSON.stringify(proof()))
+  writeFileSync(base+'.zip','original archive')
+  writeFileSync(base+'.zip.sha256','original digest')
+  const run=spawnSync(process.execPath,[fileURLToPath(new URL('../scripts/package.mjs',import.meta.url))],
+    {cwd:directory,encoding:'utf8'})
+  assert.notEqual(run.status,0)
+  assert.match(run.stderr,/release proof already exists/)
+  assert.equal(readFileSync(base+'.zip','utf8'),'original archive')
+  assert.equal(readFileSync(base+'.zip.sha256','utf8'),'original digest')
 })
