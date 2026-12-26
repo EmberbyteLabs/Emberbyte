@@ -21,6 +21,14 @@ Follow the [build instructions](../README.en.md) first. Configuration comes from
 
 Run concurrent nodes with separate data directories. Keep databases, keys, TLS private keys and logs out of `public/`, `dist/`, the source manifest and version control. Check that `EMBER_KEY_FILE` does not point to an unrelated file.
 
+## Camera invitations
+
+`npm run share` opens a second listener on one private IPv4 address at the same port as loopback. Use a fixed port without public URLs, TLS or upstream peers. If multiple adapters exist, set `EMBER_LAN_IP` to the private IPv4 address of your Wi-Fi adapter. This changes no firewall settings and creates no internet tunnel.
+
+Each launch generates a random link. Joining sets an HttpOnly session cookie for this sharing session. Restarting invalidates the old link and session. Anyone on the same subnet with the link can join. HTTP cannot protect against interception or modification. Use this only for public discussions on a trusted network.
+
+A persistent HTTPS node uses its HTTPS origin by default. Set `EMBER_PUBLIC_URL=https://forum.example.org` to show the reverse proxy’s QR code on a local dashboard. Only root origins are supported. Ensure the address already routes to your node. Setting the variable does not create a public endpoint.
+
 ## Phones and other computers
 
 If you have a trusted HTTPS endpoint, proxy the root of a dedicated domain to `127.0.0.1:4173`. Include both `/api/` and static assets. Preserve response headers, allow GET and JSON POST, and avoid caching the API, `sw.js` or HTML. Do not rewrite assets. The offline installation checks their content digests.

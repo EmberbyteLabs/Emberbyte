@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowDownToLine, Check, CircleHelp, FileDown, FileUp, Globe2, QrCode, Radio, RefreshCw, ShieldCheck } from 'lucide-react'
-import { QRCodeSVG } from 'qrcode.react'
+import { QRCodeCanvas } from 'qrcode.react'
+import { invitation } from '../shared/invite.js'
 import { validAlias, type Entry } from '../shared/events.js'
 import type { Offline } from './offline'
 import { exportBundle } from './local'
@@ -26,7 +27,7 @@ export function IdentityPanel({forum,close}:{forum:Forum;close:()=>void}) {
       close()
     }}>
       <div className="hrow"><Avatar id={forum.who} size={52}/><div><strong>{forum.alias}</strong>
-        <p className="muted">{t('设备已注册 · 无需邮箱或密码','Device registered · No email or password')}</p></div></div>
+        <p className="muted">{forum.temporary ? t('局域网临时身份','Temporary LAN identity') : t('设备已注册 · 无需邮箱或密码','Device registered · No email or password')}</p></div></div>
       <p className="muted">{t('首次打开时，本浏览器在设备上自动生成一对密钥。发布时节点通过签名识别你。注册不需要硬件序列号。','Your browser created a key pair locally on first use. Nodes recognize signed posts by public key. No hardware serial number is required.')}</p>
       <label>{t('昵称','Display name')}
         <input maxLength={28} required value={name} onChange={e=>setName(e.target.value)}/>
@@ -36,7 +37,9 @@ export function IdentityPanel({forum,close}:{forum:Forum;close:()=>void}) {
         <b>{t('身份公钥','Public key')}</b><code>{forum.who}</code>
         <CopyButton value={forum.who} label={t('复制公钥','Copy key')}/>
       </div>
-      <p className="muted">{t('私钥保存在此浏览器中。清除站点数据会失去这个身份，换浏览器或域名会生成新身份。公开互动可以通过公钥关联。','Your private key stays here. Clearing site data loses this identity. Another browser or origin gets a new one. Public actions are linked by key.')}</p>
+      <p className="muted">{forum.temporary
+        ? t('这个身份仅在当前标签页会话内使用。重新扫码或关闭页面后可能更换。局域网 HTTP 不能防止网络监听或网页被替换，请只在可信网络中发布公开内容。','This identity is temporary and may change if you close the tab or rescan. HTTP cannot protect the page or traffic from a local observer. Share public information on trusted networks only.')
+        : t('私钥保存在此浏览器中。清除站点数据会失去这个身份，换浏览器或域名会生成新身份。公开互动可以通过公钥关联。','Your private key stays here. Clearing site data loses this identity. Another browser or origin gets a new one. Public actions are linked by key.')}</p>
       {!!forum.muted.length && <details>
         <summary>{t('已屏蔽的作者','Muted authors')} ({forum.muted.length})</summary>
         {forum.muted.map(id=><div key={id} className="hrow"><code>{id.slice(0,15)}…</code>
@@ -107,18 +110,43 @@ export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearb
 
 export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;close:()=>void}) {
   const t=useText()
-  const link = location.origin + '/' + (postId ? '#/post/'+postId : '')
-  const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const start = invitation(forum.info?.invite) ?? invitation(location.origin)
+  const lan = start?.startsWith('http:')
+  const link = start ? start + (postId ? '#/post/'+postId : '') : undefined
   const [failed,setFailed]=useState(false)
-  return <Sheet title={postId?t('分享讨论','Share thread'):t('邀请朋友','Invite someone')} close={close}>
+  function save() {
+    const image = canvas.current
+    if (!image) return
+    const button = document.createElement('a')
+    button.href = image.toDataURL('image/png')
+    button.download = postId ? 'Emberbyte-post.png' : 'Emberbyte-join.png'
+    button.click()
+  }
+  return <Sheet title={postId?t('分享讨论','Share thread'):t('扫码加入论坛','Join by camera')} close={close}>
     <div className="stack">
-      {!local && <div className="qr"><QRCodeSVG value={link} size={168} marginSize={3}/></div>}
-      <code>{link}</code>
-      <p className="notice"><QrCode/>{local
-        ? t('当前地址仅本机可用。跨设备请用公开记录文件，或为节点配置可访问的 HTTPS 地址。','This address works only on this computer. Use a file or a reachable HTTPS node to share with another device.')
-        : t('对方需能访问此节点。二维码仅包含链接，请确认域名可信。','The recipient must reach this node. The QR code is a link. Verify the domain before opening.')}</p>
+      {link ? <>
+        <div className="join-code">
+          <QRCodeCanvas ref={canvas} value={link} size={640} level="M" marginSize={4}
+            aria-label={t('论坛网址二维码','Forum URL QR code')}/>
+          <strong>{t('打开手机相机扫一扫','Scan with your phone camera')}</strong>
+          <p className="muted">{t('免安装，免登录，直接发言','No install or login. Start posting.')}</p>
+        </div>
+        <p className="notice"><QrCode/>{lan
+          ? t('请连接同一个 Wi-Fi 或热点。持码者可以读写此论坛，停止分享后失效。HTTP 未加密。','Use the same Wi-Fi or hotspot. Anyone with this code can read and post while sharing is active. HTTP is unencrypted.')
+          : t('确认网址可信后打开。','Check the website before opening.')}</p>
+        <code className="join-host">{new URL(link).host}</code>
+        <div className="hrow">
+          <CopyButton label={t('复制链接','Copy link')} value={link}/>
+          <button className="primary" onClick={save}><FileDown/>{t('保存二维码','Save QR')}</button>
+        </div>
+      </> : <>
+        <h3>{t('当前仅限本机','This computer only')}</h3>
+        <p>{t('用电脑开一个同 Wi-Fi 的入口。停止当前节点，在同一目录运行下方命令，刷新网页后再点扫码邀请。','To invite people on this Wi-Fi, stop the node and run this command in the same directory. Reload, then open the invitation again.')}</p>
+        <code>npm run share</code>
+        <p className="muted">{t('也可把节点部署在受信任的 HTTPS 地址。','A trusted HTTPS deployment also supports invitations.')}</p>
+      </>}
       {postId && forum.pending.has(postId) && <p className="muted">{t('这篇帖子还未同步到节点。','This post is still waiting for sync.')}</p>}
-      <CopyButton label={t('复制链接','Copy link')} value={link}/>
       {postId && <button className="secondary" onClick={()=>{
         try { exportRecords(forum.records.filter(e=>e.id===postId || (e.kind!=='post' && e.target===postId))) }
         catch { setFailed(true) }

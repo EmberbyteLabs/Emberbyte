@@ -5,6 +5,7 @@ export interface NodeInfo {
   nodeId: string
   count: number
   peers: { configured: number; online: number }
+  invite?: string
 }
 export interface Page { nodeId: string; cursor: number; more: boolean; events: unknown[] }
 
@@ -20,7 +21,7 @@ async function request(origin: string, path: string, events?: Entry[]) {
   const timer = setTimeout(() => controller.abort(), 8000)
   try {
     const response = await fetch(origin + '/api/v1/' + path, {
-      signal: controller.signal, redirect: 'error', cache: 'no-store', credentials: 'omit',
+      signal: controller.signal, redirect: 'error', cache: 'no-store', credentials: 'same-origin',
       ...(events ? {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ events })

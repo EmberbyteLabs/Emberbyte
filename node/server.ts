@@ -6,6 +6,8 @@ export interface ServerOptions {
   store: Store
   serveApp?: AppHandler
   peers?: () => { configured: number; online: number }
+  invite?: string
+  allow?: (req: IncomingMessage, res: ServerResponse) => boolean
 }
 
 function json(res: ServerResponse, code: number, data: unknown) {
@@ -28,18 +30,19 @@ async function readBody(req: IncomingMessage) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-export function createHandler({store, serveApp, peers}: ServerOptions): http.RequestListener {
+export function createHandler({store, serveApp, peers, invite, allow}: ServerOptions): http.RequestListener {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
     res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
     try {
+      if (allow && !allow(req,res)) return
       const url = new URL(req.url ?? '/', 'http://localhost')
       const path = url.pathname
       if (path === '/api/v1/info' && req.method === 'GET') {
         return json(res, 200, {
-          version: 1, nodeId: store.id, count: store.count,
+          version: 1, nodeId: store.id, count: store.count, invite,
           peers: peers?.() ?? { configured: 0, online: 0 }
         })
       }

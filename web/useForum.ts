@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { sign, type Content, type Entry } from '../shared/events.js'
+import { localRoom } from '../shared/invite.js'
 import { type NodeInfo } from '../shared/network.js'
 import { enqueue, importBundle, openForum, readAll, syncOnce } from './local.js'
 
@@ -83,9 +84,9 @@ export function useForum() {
 
   useEffect(() => {
     if (!session || paused) return
-    const run = () => { if (!document.hidden && navigator.onLine) void sync() }
+    const run = () => { if (!document.hidden && (session.temporary || navigator.onLine)) void sync() }
     const offline = () => setPhase('offline')
-    if (navigator.onLine) void sync()
+    if (session.temporary || navigator.onLine) void sync()
     else offline()
     const timer = setInterval(run, 10000)
     window.addEventListener('online', run)
@@ -105,7 +106,7 @@ export function useForum() {
     setRecords(prev => merge(prev, list))
     setPending(prev => new Set([...prev, ...list.map(e => e.id)]))
     channel.current?.postMessage('updated')
-    if (navigator.onLine) void sync()
+    if (session.temporary || navigator.onLine) void sync()
   }
 
   async function publish(content: Content) {
@@ -124,7 +125,7 @@ export function useForum() {
   }
 
   return {
-    registered: !!session?.registered, records, pending, alias, who, info, syncing, lastSync, saved, muted,
+    temporary: !!session?.temporary, registered: !!session?.registered, records, pending, alias, who, info, syncing, lastSync, saved, muted,
     phase: paused && session ? 'paused' as const : phase, paused,
     setNickname, setPaused: (value: boolean) => {
       enabled.current = !value
@@ -146,7 +147,7 @@ function toggle(list: string[], value: string) {
 }
 
 export function usePreference<T>(key: string, initial: T) {
-  const storageKey = 'ember:' + key
+  const storageKey = 'ember:' + (localRoom() ? localRoom() + ':' : '') + key
   const [value, setValue] = useState<T>(() => {
     try { return JSON.parse(localStorage.getItem(storageKey) ?? 'null') ?? initial }
     catch { return initial }

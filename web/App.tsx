@@ -184,10 +184,10 @@ export function App() {
         {!detail && <nav className="channels only-mobile" aria-label={t('频道','Channels')}>
           {channels}
         </nav>}
-        {forum.registered && !welcomed && <div className="device-ready" role="status">
+        {(forum.registered || forum.temporary) && !welcomed && <div className="device-ready" role="status">
           <ShieldCheck/>
-          <div><strong>{t('设备身份已创建','Device identity ready')}</strong>
-            <span>{t('无需邮箱和密码，可以直接发帖。','Start posting without an email or password.')}</span></div>
+          <div><strong>{forum.temporary ? t('局域网临时身份','Temporary LAN identity') : t('设备身份已创建','Device identity ready')}</strong>
+            <span>{forum.temporary ? t('HTTP 未加密，仅发布公开内容。','HTTP is unencrypted. Public posts only.') : t('无需邮箱和密码，可以直接发帖。','Start posting without an email or password.')}</span></div>
           <button className="minor" onClick={() => { setWelcomed(true); open('identity') }}>{t('改昵称','Edit name')}</button>
           <button className="icon" aria-label={t('收起提示','Dismiss')} onClick={()=>setWelcomed(true)}><X/></button>
         </div>}
@@ -239,7 +239,7 @@ export function App() {
           </>}
         </>}
         <footer className="only-mobile">
-          <button onClick={() => open('invite')}><QrCode/>{t('邀请朋友','Invite')}</button>
+          <button onClick={() => open('invite')}><QrCode/>{t('扫码邀请','Invite')}</button>
           <button onClick={() => open('about')}><Info/>{t('关于','About')}</button>
         </footer>
       </main>
@@ -247,7 +247,7 @@ export function App() {
       <aside>
         <Connection forum={forum} t={t} open={open}/>
         <button className="side-link" disabled={!ready} onClick={() => open('nearby')}><Radio/>{t('附近直连','Nearby exchange')}<ChevronRight className="right"/></button>
-        <button className="side-link" onClick={() => open('invite')}><QrCode/>{t('邀请朋友','Invite someone')}<ChevronRight className="right"/></button>
+        <button className="side-link" onClick={() => open('invite')}><QrCode/>{t('扫码邀请','Invite')}<ChevronRight className="right"/></button>
         <button className="side-link" onClick={() => open('about')}><Info/>{t('关于 Emberbyte','About Emberbyte')}<ChevronRight className="right"/></button>
       </aside>
     </div>

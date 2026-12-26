@@ -67,6 +67,11 @@ body:has(dialog[open]) { overflow: hidden }
 .prose p { margin-top: -8px; color: #57565d; line-height: 1.8 }
 .prose h3 .lucide, .prose a { color: var(--orange) }
 .qr { margin: auto }
+.join-code { text-align: center }
+.join-code canvas { display: block; width: min(100%, 270px) !important; height: auto !important; margin: 0 auto 6px }
+.join-code strong { font-size: 17px }
+.join-code .muted { margin-top: 5px }
+.join-host { color: var(--dim); text-align: center }
 .compose input { font-size: 18px; font-weight: 600 }
 .counter { font-size: 12px; align-self: flex-end; margin: -11px 2px -6px }
 .actions { justify-content: flex-end; flex-wrap: wrap; gap: 11px }

@@ -17,6 +17,7 @@ docs/node.zh.md
 docs/relay.en.png
 docs/relay.zh.png
 index.html
+node/lan.ts
 node/main.ts
 node/peers.ts
 node/server.ts
@@ -36,7 +37,9 @@ scripts/build-source.mjs
 scripts/build-worker.mjs
 scripts/package.mjs
 shared/events.ts
+shared/invite.ts
 shared/network.ts
+shared/portable.ts
 shared/threads.ts
 sources.txt
 tests/browser/fixture.mjs
@@ -47,6 +50,7 @@ tests/browser/relay.spec.mjs
 tests/browser/source.spec.mjs
 tests/browser/update.spec.mjs
 tests/events.test.mjs
+tests/invite.test.mjs
 tests/local.test.mjs
 tests/node.test.mjs
 tests/peers.test.mjs

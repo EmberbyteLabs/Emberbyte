@@ -14,7 +14,8 @@
     "build:web": "npm run check && vite build && node scripts/build-source.mjs && node scripts/build-worker.mjs",
     "build": "npm run build:node && npm run build:web",
     "test:e2e": "playwright test",
-    "bundle": "npm run build && node scripts/package.mjs"
+    "bundle": "npm run build && node scripts/package.mjs",
+    "share": "node --experimental-sqlite build/node/main.js --share"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",
@@ -27,6 +28,8 @@
     "vite": "^8.0.0"
   },
   "dependencies": {
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1",
     "idb": "^8.0.3",
     "jsqr": "1.4.0",
     "lucide-react": "^1.0.0",

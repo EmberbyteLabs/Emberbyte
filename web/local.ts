@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import { batchSize, newIdentity, verify, verifyBatch, type Entry, type Identity } from '../shared/events.js'
+import { batchSize, newIdentity, temporaryIdentity, verify, verifyBatch, type Entry, type Identity } from '../shared/events.js'
+import { localRoom } from '../shared/invite.js'
 import { NetworkError, nodeInfo, pull, push } from '../shared/network.js'
 
 interface LocalSchema extends DBSchema {
@@ -11,7 +12,8 @@ interface LocalSchema extends DBSchema {
 
 export type ForumDB = IDBPDatabase<LocalSchema>
 export async function openForum(name = 'emberbyte-v1') {
-  const db = await openDB<LocalSchema>(name, 1, {
+  const room = localRoom()
+  const db = await openDB<LocalSchema>(room ? name + ':room:' + room : name, 1, {
     upgrade(store) {
       store.createObjectStore('keys')
       store.createObjectStore('records', {keyPath:'id'})
@@ -19,6 +21,7 @@ export async function openForum(name = 'emberbyte-v1') {
       store.createObjectStore('cursors')
     }
   })
+  if (room) return {db, ...await temporaryIdentity(room), temporary:true}
   let registered = false
   let identity = await db.get('keys', 'me')
   if (!identity) {
@@ -33,7 +36,7 @@ export async function openForum(name = 'emberbyte-v1') {
     }
     await tx.done
   }
-  return { db, identity, registered }
+  return { db, identity, registered, temporary:false }
 }
 
 export async function readAll(db: ForumDB) {

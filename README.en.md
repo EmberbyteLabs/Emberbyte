@@ -37,16 +37,30 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On first use the browser au
 3. Pause synchronization under **Node & sync**, write a post and refresh. It should be pending. Resume synchronization and open the same address in another browser to see it there.
 4. Once **About Emberbyte** says **Ready to open offline**, stop the node and reload the page. Continue reading and writing. Leave the page open when the node returns to send queued records.
 
-## Use a phone
+## Scan once on the same Wi-Fi
+
+On a trusted local network or hotspot, stop the regular node and run the following command.
+
+```sh
+npm run share
+```
+
+1. Open [the forum](http://127.0.0.1:4173) on the computer. Select **Invite** to show or save the QR image.
+2. Join the same Wi-Fi on your phone. Scan with the normal camera and tap the link to enter the feed. A temporary device identity is created automatically. Tap **+** to write. No internet, email or password is required.
+3. Press `Ctrl+C` on the computer to stop. Restarting generates a new code and keeps the discussions. A regular `npm start` still defaults to loopback only.
+
+**Use a trusted network.** The code is a temporary URL. The computer serves the web app and its dependencies. A phone does not need the desktop archive. Anyone on this subnet with the link can read, post and reshare the link. HTTP is unencrypted and cannot prevent network observers or page substitution. This separate identity lasts for a tab session. Avoid sensitive content. Keep the computer running. Guest Wi-Fi and hotspot isolation can prevent access.
+
+## Install for longer-term use
 
 <img align="right" src="docs/mobile.en.png" width="200" alt="Mobile feed with a new post button">
 
-Use a **reachable HTTPS address with a certificate trusted by the phone**. On a phone, `127.0.0.1` means the phone itself. Plain HTTP on a LAN may prevent signing and offline use.
+For a persistent identity and offline installation, use a **reachable HTTPS address with a certificate trusted by the phone**. On a phone, `127.0.0.1` means the phone itself. Plain HTTP on a LAN may prevent signing and offline use.
 
 - Node operators can serve HTTPS directly or use an existing HTTPS reverse proxy. See the [deployment and backup guide](docs/node.en.md).
 - Visit the site and open **About**. Wait for offline readiness. On iPhone, use Safari’s share menu and choose **Add to Home Screen**. In Chrome on Android, use **Install app** or **Add to Home screen**. [Installation guide](https://web.dev/learn/pwa/installation/)
 - Tap **+** to write, **Node** to pause, resume or sync now. Switch languages in the header.
-- **Invite someone** shares the node address. A thread’s share menu offers a link and a public file export. Link QR codes carry URLs. They cannot authenticate the web app.
+- **Invite** shares the node address. A thread’s share menu offers a link and a public file export. Link QR codes carry URLs. They cannot authenticate the web app.
 
 <br clear="right">
 
@@ -82,7 +96,7 @@ Post on A. Once [B](http://127.0.0.1:4174) has the post, stop A. Reply on [C](ht
 | Mechanism | What it does | Limits |
 | --- | --- | --- |
 | Signed records | The browser signs posts, replies, likes and unlikes with Ed25519. Nodes and readers validate them independently and deduplicate by SHA-256 content ID. | A signature cannot prove a statement true. Names can overlap and activities under one key can be linked. |
-| Local identity | IndexedDB holds a non-exportable private key, records and the outbox. The private key is never uploaded by the app. | Clearing site data loses the identity and unsent records. Another browser, origin or storage context may create another identity. A malicious web app can still request signatures. |
+| HTTPS and loopback identity | IndexedDB holds a non-exportable private key, records and the outbox. The private key is never uploaded by the app. | Clearing site data loses the identity and unsent records. Another browser, origin or storage context may create another identity. A malicious web app can still request signatures. |
 | Node storage | SQLite record bodies are encrypted with a separate AES-256-GCM node key. | IDs, counts and some metadata remain visible. Anyone with both the key and database can read the records. The public API and exports are readable. |
 | Local ranking | Each device counts distinct likes once and distinct repliers twice, with time decay. | Repeated replies and self-interactions add no weight. A person can still create multiple identities. |
 | Updates | The service worker checks a complete set of build assets before offering a reload. | First use and updates require a trusted web origin. Independent multi-maintainer release signatures are not implemented. |
