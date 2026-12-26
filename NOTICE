@@ -1,0 +1,14 @@
+Emberbyte
+Copyright (C) 2026 EmberbyteLabs
+SPDX-License-Identifier: AGPL-3.0-only
+
+Emberbyte is free software. You may redistribute it and modify it under
+version 3 of the GNU Affero General Public License as published by the
+Free Software Foundation. This program is distributed without any warranty,
+including the implied warranties of merchantability and fitness for a
+particular purpose. See LICENSE for the full terms.
+
+This notice applies to Emberbyte's original software. Third-party components
+remain under their own licenses. The generated dist/THIRD_PARTY.md lists the
+licenses of libraries bundled into the web application. Forum posts remain
+the responsibility of their respective authors and are not licensed here.
