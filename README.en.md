@@ -125,6 +125,12 @@ Post on A. Once [B](http://127.0.0.1:4174) has the post, stop A. Reply on [C](ht
 
 [Node configuration, backups, upgrades and limits](docs/node.en.md) · [Public relay outage test](tests/browser/commons.spec.mjs) · [Three-node test](tests/browser/relay.spec.mjs) · [Early simulation](docs/demo.html) (download and open locally for an illustration)
 
+## Pass on an update
+
+Open **About Emberbyte** to see the version. When a signed announcement arrives, a computer with a complete official build can offer the same installer. Downloading and starting that copy lets another computer share it too. Configured peers can also transfer verified updates. The browser checks the file again before saving. You decide when to install.
+
+[Update distribution, signing and installation](docs/node.en.md#sharing-software-updates)
+
 ## Spam controls
 
 Each signing identity can submit up to **3 posts, 10 replies and 30 reactions** per minute. Repeating the same post or the same reply in a thread within two minutes is restricted, even with a different nickname or extra spaces. Nodes also check connection sources and use their own receipt times. Offline records stay queued during cooldown and reading continues.
@@ -137,7 +143,7 @@ Each signing identity can submit up to **3 posts, 10 replies and 30 reactions** 
 | HTTPS and loopback identity | IndexedDB holds a non-exportable private key, records and the outbox. The private key is never uploaded by the app. | Clearing site data loses the identity and unsent records. Another browser, origin or storage context may create another identity. A malicious web app can still request signatures. |
 | Node storage | SQLite record bodies are encrypted with a separate AES-256-GCM node key. | IDs, counts and some metadata remain visible. Anyone with both the key and database can read the records. The public API and exports are readable. |
 | Local ranking | Each device counts distinct likes once and distinct repliers twice, with time decay. | Repeated replies and self-interactions add no weight. A person can still create multiple identities. |
-| Updates | The service worker checks a complete set of build assets before offering a reload. | First use and updates require a trusted web origin. Independent multi-maintainer release signatures are not implemented. |
+| Updates | Nodes and browsers verify the publisher signature, version, size and SHA-256. The service worker checks a complete set of web assets. | First use and web updates require a trusted origin. A single publisher controls the signing key. |
 
 A node can refuse, hide or delete its own copies. Records already shared cannot be recalled across the network. The software cannot guarantee anonymity, delivery or permanent storage. Keep private information out of posts. This preview does not automatically bypass network blocks or provide comprehensive abuse controls for public deployment.
 

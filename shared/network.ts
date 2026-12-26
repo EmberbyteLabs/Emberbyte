@@ -8,6 +8,7 @@ export interface NodeInfo {
   version: 1
   forum: ForumId
   relays?: RelayStatus
+  release?: {version:string; digest:string; cached:boolean; newer:boolean}
   nodeId: string
   count: number
   peers: { configured: number; online: number }
@@ -81,6 +82,11 @@ export async function nodeInfo(origin: string): Promise<NodeInfo> {
   const r = info.relays
   if (r !== undefined && (!natural(r?.configured) || !natural(r?.online) || r.online > r.configured ||
       !natural(r.pending) || typeof r.full !== 'boolean')) throw new Error('Invalid relay status')
+  const release = info.release
+  if (release !== undefined && (typeof release?.version!=='string' ||
+      !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(release.version) || typeof release.digest!=='string' ||
+      !/^[0-9a-f]{64}$/.test(release.digest) || typeof release.cached!=='boolean' ||
+      typeof release.newer!=='boolean')) throw new Error('Invalid release status')
   return info
 }
 

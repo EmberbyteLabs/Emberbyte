@@ -16,6 +16,7 @@ Follow the [build instructions](../README.en.md) first. Configuration comes from
 | --- | --- | --- |
 | `EMBER_NETWORK` | `public` | Shared forum. Use `local` for 0.1 records, identities and queues at the original directory, key and origin. It disables public relays but still supports local-mode peers. |
 | `EMBER_RELAYS` | Three relays above | Override with 1–8 comma-separated `wss://` URLs. Plain `ws://` is limited to numeric loopback addresses. Disjoint sets may need another sync path. |
+| `EMBER_RELEASE_FILE` | Empty | Optional signed announcement JSON file to import at startup in public mode, including offline, for onward distribution. Unverified packages cannot be served. |
 | `EMBER_HOST` | `127.0.0.1` | Listen address. Choose a specific interface for LAN access. |
 | `PORT` | `4173` | Listen port. `0` requests a temporary port. |
 | `EMBER_DATA` | `.emberbyte` | Private directory for public `public-v1.sqlite`, local `forum.sqlite`, write-ahead logs and keys. |
@@ -77,6 +78,16 @@ For read-only diagnostics, visit `/api/v1/info` and `/api/v1/events?after=0`. Cu
 A connection source may make up to 90 submission requests per minute, with up to 100 new records including at most 36 posts and replies combined. Retransmitting a record ID does not count as a new record. Per-identity limits apply as well. Counters are in memory and reset on restart. Clients behind a reverse proxy may share one source quota. The node ignores client-supplied forwarding addresses.
 
 Excess traffic receives HTTP 429 and `Retry-After`. The browser retains unacknowledged records. Batches can drain gradually without duplicating confirmed events. Multiple identities and independent network sources can still coordinate spam. These limits alone are insufficient for an open public deployment.
+
+## Sharing software updates
+
+Public nodes subscribe to NIP-01 kind `8078` separately from discussions. Only well-formed, unexpired stable releases signed by the built-in publisher key are considered. If one relay lacks the announcement, the original proof can cross through a node that has it. A node forwards the same proof to each relay at most once per day. Public relays carry metadata and signatures only. Nodes retain the highest verified version across restarts and reject downgrades and substitutions. Expiration depends on the system clock. Filtering, outages and incorrect clocks can delay discovery.
+
+- **Share after installation** — When a valid announcement matches the installed version, the node rebuilds the ZIP using `sources.txt` and a fixed build manifest. It offers the copy only when its size and SHA-256 match the signed release. Modified installations may be unable to reproduce an official package. Forum traffic continues. Readers still need access to the node.
+- **Peer transfer** — A node configured with `EMBER_PEERS` requests proofs and missing packages from peers that sync successfully. It caches verified bytes as `verified-release.zip` in its data directory and can serve downstream copies. Keep plain HTTP on trusted networks. The updater uses configured peer origins and ignores links in messages.
+- **Manual download** — Open **About Emberbyte**. The browser checks the signature, size and SHA-256 again. When the node lacks a copy, the default desktop’s local operator can explicitly fetch one from GitHub. GitHub sees the node's IP. Packages are never automatically extracted, executed or installed. Back up and stop the old node, extract to a new directory and use your original public data directory. Stopping Wi-Fi sharing closes the QR download path.
+- **Web app** — PWA assets still update through the web origin and Service Worker integrity checks. Phone users do not need to install the desktop ZIP. Independent package checks cannot authenticate the first page load or a substituted web app.
+- **API** — `GET /api/v1/release` returns the signed proof. `GET /api/v1/release/<sha256>.zip` serves a verified copy under a current proof and returns 404 when absent. The LAN API still requires an invitation and room header.
 
 ## Verify a release
 

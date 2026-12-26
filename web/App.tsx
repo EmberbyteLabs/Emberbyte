@@ -7,6 +7,7 @@ import { PUBLIC, type ForumId } from '../shared/forum.js'
 import { topics, type Entry, type Topic } from '../shared/events.js'
 import { ranked, threadsOf } from '../shared/threads.js'
 import logo from '../assets/emberbyte.png'
+import { useSoftware } from './software'
 import { useOffline } from './offline'
 import { useForum, usePreference } from './useForum'
 import { Language, Avatar, Sheet, topicName, type Text } from './ui'
@@ -37,6 +38,7 @@ export function App({forumId}: {forumId: ForumId}) {
   const field = useRef<HTMLInputElement>(null)
   const [detail, setDetail] = useState(postId)
   const [panel, open] = useState<Panel>()
+  const software = useSoftware(forum.info,panel==='about')
   const [welcomed, setWelcomed] = useState(false)
   const [now, setNow] = useState(Date.now)
   const [limit, setLimit] = useState(20)
@@ -131,6 +133,9 @@ export function App({forumId}: {forumId: ForumId}) {
       </div>
     </header>
     <main className="wrap">
+      {software.release?.newer && <button className="banner" onClick={()=>open('about')}>
+        <RefreshCw/>{t('新版安装包','New version')} · {software.release.version}<ChevronRight className="right"/>
+      </button>}
       {offline.update && <button className="banner" onClick={() => {
         if (confirm(t('更新需要重新加载，未发送的草稿会丢失。继续？', 'Reload to update? Unsent drafts will be lost.'))) offline.update?.()
       }}><RefreshCw/>{t('新版本已就绪，点击更新','Update ready. Reload now')}<ChevronRight className="right"/></button>}
@@ -236,7 +241,7 @@ export function App({forumId}: {forumId: ForumId}) {
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
     {panel === 'node' && <NodePanel forum={forum} close={close} nearby={() => open('nearby')}/>}
     {panel === 'nearby' && <NearbyPanel forum={forum} close={close}/>}
-    {panel === 'about' && <AboutPanel offline={offline} close={close}/>}
+    {panel === 'about' && <AboutPanel software={software} offline={offline} close={close}/>}
     {panel === 'invite' && <SharePanel forum={forum} close={close}/>}
     {typeof panel === 'object' && ('share' in panel
       ? <SharePanel forum={forum} postId={panel.share} close={close}/>

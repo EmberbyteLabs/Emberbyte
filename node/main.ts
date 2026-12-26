@@ -5,6 +5,7 @@ import { Desktop } from './desktop.js'
 import { appFiles } from './static.js'
 import { join } from 'node:path'
 import { LOCAL, PUBLIC } from '../shared/forum.js'
+import { Releases } from './releases.js'
 import { connectRelays, relayURLs } from './relays.js'
 import { connectPeers, peerOrigins } from './peers.js'
 import { createHandler, createNode } from './server.js'
@@ -40,13 +41,22 @@ if (sharing && !localMode) {
 mkdirSync(directory, {recursive: true, mode: 0o700})
 const file = forum === PUBLIC ? 'public-v1.sqlite' : 'forum.sqlite'
 const store = new Store(join(directory, file), limit, process.env.EMBER_KEY_FILE || undefined,forum)
-const peers = connectPeers(store, origins, interval)
-const relays = urls.length ? connectRelays(store,urls) : undefined
+const releases = forum===PUBLIC ? new Releases(store,directory) : undefined
+if (releases && process.env.EMBER_RELEASE_FILE) {
+  const payload = readFileSync(process.env.EMBER_RELEASE_FILE)
+  if (payload.byteLength>4096) throw new Error('Invalid EMBER_RELEASE_FILE')
+  const signed = JSON.parse(payload.toString('utf8'))
+  if (!releases.offer(signed) && releases.active()?.proof.id!==signed?.id) {
+    console.warn('Release file ignored. Check publisher, version and expiry.')
+  }
+}
+const peers = connectPeers(store, origins, interval,releases)
+const relays = urls.length ? connectRelays(store,urls,releases) : undefined
 const cert = process.env.EMBER_TLS_CERT
 const key = process.env.EMBER_TLS_KEY
 if (Boolean(cert) !== Boolean(key)) throw new Error('Provide both EMBER_TLS_CERT and EMBER_TLS_KEY')
 const serveApp = appFiles(fileURLToPath(new URL('../../dist/', import.meta.url)))
-const base = { store, peers: peers.status, serveApp, relays:relays?.status, onInsert:relays?.enqueue }
+const base = { store, releases, peers: peers.status, serveApp, relays:relays?.status, onInsert:relays?.enqueue }
 async function openLocalNetwork() {
   const lan = localShare(chooseAdapter(process.env.EMBER_LAN_IP),port)
   const nearby = createNode({...base,invite:lan.invite,allow:lan.allow})
@@ -84,7 +94,7 @@ server.listen(port, host, () => {
   if (addr && typeof addr === 'object') console.log('Emberbyte · ' + (cert ? 'https' : 'http') + '://' + host + ':' + addr.port)
 })
 function shutdown() {
-  const drained = Promise.all([peers.stop(),relays?.stop()])
+  const drained = Promise.all([peers.stop(),relays?.stop(),releases?.stop()])
   const closing = new Promise<void>(resolve => server.close(() => resolve()))
   void Promise.all([drained,closing,desktop?.shutdown()]).then(() => store.close())
 }

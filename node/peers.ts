@@ -1,5 +1,6 @@
 import { deliver, Limited } from '../shared/limits.js'
 import { NetworkError, nodeInfo, pull, push } from '../shared/network.js'
+import type { Releases } from './releases.js'
 import { CapacityError, type Store } from './store.js'
 
 // Only the node operator can configure remote URLs. Peer-supplied links are never followed.
@@ -67,7 +68,7 @@ export async function exchange(store: Store, origin: string) {
   return { received, sent }
 }
 
-export function connectPeers(store: Store, origins: string[], interval: number) {
+export function connectPeers(store: Store, origins: string[], interval: number, releases?:Releases) {
   const online = new Set<string>()
   const failures = new Set<string>()
   let stopped = false
@@ -76,6 +77,7 @@ export function connectPeers(store: Store, origins: string[], interval: number) 
   function round(origin: string) {
     let next = interval
     const task = exchange(store, origin).then(() => {
+      if (!stopped) void releases?.syncPeer(origin)
       online.add(origin)
       failures.delete(origin)
     }).catch(error => {

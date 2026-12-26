@@ -1,4 +1,6 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
+import type { Releases } from './releases.js'
+import { packageName } from '../shared/release.js'
 import type { Desktop } from './desktop.js'
 import type { RelayStatus } from '../shared/network.js'
 import type { Entry } from '../shared/events.js'
@@ -15,6 +17,7 @@ export interface ServerOptions {
   peers?: () => { configured: number; online: number }
   invite?: string
   desktop?: Desktop
+  releases?: Releases
   allow?: (req: IncomingMessage, res: ServerResponse) => boolean
 }
 
@@ -38,7 +41,7 @@ async function readBody(req: IncomingMessage) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-export function createHandler({store, serveApp, peers, invite, desktop, allow, onInsert, relays}: ServerOptions): http.RequestListener {
+export function createHandler({store, serveApp, peers, invite, desktop, allow, onInsert, relays, releases}: ServerOptions): http.RequestListener {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -60,9 +63,30 @@ export function createHandler({store, serveApp, peers, invite, desktop, allow, o
       }
       if (path === '/api/v1/info' && req.method === 'GET') {
         return json(res, 200, {
-          version: 1, forum: store.forum, relays:relays?.(), nodeId: store.id, count: store.count, invite, ...desktop?.info(req),
+          release:releases?.info(), version: 1, forum: store.forum, relays:relays?.(), nodeId: store.id, count: store.count, invite, ...desktop?.info(req),
           peers: peers?.() ?? { configured: 0, online: 0 }
         })
+      }
+      if (releases && path === '/api/v1/release' && req.method === 'GET') {
+        const current = releases.active()
+        return current ? json(res,200,current.proof) : json(res,404,{error:'release_unavailable'})
+      }
+      const download = /^\/api\/v1\/release\/([a-f0-9]{64})\.zip$/.exec(path)
+      if (download && releases) {
+        const digest=download[1]!
+        if (req.method==='POST') {
+          req.resume()
+          if (!desktop?.authorized(req)) return json(res,403,{error:'local_only'})
+          if (!await releases.github(digest)) return json(res,503,{error:'release_unavailable'})
+        } else if (req.method!=='GET') return json(res,405,{error:'method'})
+        const data=releases.read(digest)
+        const current=releases.active()
+        if (!data || !current) return json(res,404,{error:'release_unavailable'})
+        res.writeHead(200,{
+          'Content-Type':'application/zip','Content-Length':data.byteLength,'Cache-Control':'no-store',
+          'Content-Disposition':'attachment; filename="'+packageName(current.version)+'"'
+        })
+        return res.end(data)
       }
       if (path === '/api/v1/events') {
         if (req.method === 'GET') {

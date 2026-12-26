@@ -25,6 +25,7 @@ node/main.ts
 node/outbox.ts
 node/peers.ts
 node/relays.ts
+node/releases.ts
 node/server.ts
 node/socket.ts
 node/static.ts
@@ -44,6 +45,8 @@ scripts/build-transport.mjs
 scripts/build-worker.mjs
 scripts/package.mjs
 scripts/release.mjs
+scripts/runtime.mjs
+shared/download.ts
 shared/envelope.ts
 shared/events.ts
 shared/forum.ts
@@ -65,6 +68,7 @@ tests/browser/share.spec.mjs
 tests/browser/source.spec.mjs
 tests/browser/update.spec.mjs
 tests/desktop.test.mjs
+tests/distribution.test.mjs
 tests/events.test.mjs
 tests/forum.test.mjs
 tests/invite.test.mjs
@@ -92,7 +96,9 @@ web/nearby.tsx
 web/offline.ts
 web/pair.ts
 web/panels.tsx
+web/releases.ts
 web/responsive.css
+web/software.tsx
 web/style.css
 web/ui.tsx
 web/useForum.ts

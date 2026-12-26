@@ -5,6 +5,7 @@ import { nodeInfo, type NodeInfo } from '../shared/network.js'
 import { PUBLIC } from '../shared/forum.js'
 import { invitation } from '../shared/invite.js'
 import { validAlias, type Entry } from '../shared/events.js'
+import { Software, type useSoftware } from './software'
 import type { Offline } from './offline'
 import { exportBundle } from './local'
 import type { Forum } from './useForum'
@@ -208,10 +209,11 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
   </Sheet>
 }
 
-export function AboutPanel({close,offline}:{close:()=>void;offline:Offline}) {
+export function AboutPanel({close,offline,software}:{close:()=>void;offline:Offline;software:ReturnType<typeof useSoftware>}) {
   const t=useText()
   return <Sheet title={t('关于 Emberbyte','About Emberbyte')} close={close}>
     <div className="stack prose">
+      <Software state={software}/>
       <h3>{t('星星之火，可以燎原','A single spark can start a prairie fire')}</h3>
       <p>{t('我们希望社区在原网站被封锁或关闭后，仍能保留公开记录、继续讨论。我们反对任意删帖、不公、信息垄断与独裁。','Our goal is to preserve public discussions even if the original site is blocked or shut down. We oppose arbitrary censorship, injustice, information monopolies, and dictatorship.')}</p>
       <h3><ShieldCheck/>{t('签名能说明什么？','What does a signature prove?')}</h3>

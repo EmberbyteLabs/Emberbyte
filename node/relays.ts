@@ -1,7 +1,8 @@
 import { setTimeout as delay } from 'node:timers/promises'
-import { recordKind, validEnvelope } from '../shared/envelope.js'
+import { recordKind, releaseKind, validEnvelope } from '../shared/envelope.js'
 import { PUBLIC } from '../shared/forum.js'
 import { Limited } from '../shared/limits.js'
+import type { Releases } from './releases.js'
 import { Outbox } from './outbox.js'
 import { connect } from './socket.js'
 import { CapacityError, type Store } from './store.js'
@@ -25,7 +26,7 @@ const pageSize = 100
 type Delivery = NonNullable<ReturnType<Outbox['next']>>
 
 /** One outbound connection per configured relay. Never dial addresses from posts. */
-function follow(store:Store, outbox:Outbox, url:string) {
+function follow(store:Store, outbox:Outbox, url:string, releases?:Releases) {
   let online = false
   let stopped = false
   let attempts = 0
@@ -33,6 +34,7 @@ function follow(store:Store, outbox:Outbox, url:string) {
   let shutdown: ()=>Promise<void> = async()=>{}
   const source = 'relay:'+url
   const cursor = 'read:'+url
+  const forwarding = 'forwarded-release:'+url
   let full = false
 
   function start() {
@@ -59,6 +61,10 @@ function follow(store:Store, outbox:Outbox, url:string) {
     let messages = 0
     let pages = 0
     let progress = false
+    let updatesReady = false
+    let offered = ''
+    let gossipAfter = 0
+    let announcements = 0
 
     function send(...parts:unknown[]) {
       if (!signal.aborted && socket.readyState === socket.OPEN) socket.send(JSON.stringify(parts))
@@ -125,7 +131,10 @@ function follow(store:Store, outbox:Outbox, url:string) {
       }
     }
 
-    socket.on('open',()=>subscribe('live'))
+    socket.on('open',()=>{
+      subscribe('live')
+      if (releases) send('REQ','releases',{kinds:[releaseKind],authors:[releases.key],'#t':[PUBLIC],limit:4})
+    })
     socket.on('pong',()=>{lastPong=Date.now()})
     socket.on('error',()=>socket.terminate())
     socket.on('message',(data,binary)=>{
@@ -136,6 +145,18 @@ function follow(store:Store, outbox:Outbox, url:string) {
       try { message = JSON.parse(data.toString()) } catch { return }
       if (!Array.isArray(message)) return
       const [type,id,value] = message
+      if (releases && id==='releases') {
+        if (type==='EVENT' && ++announcements<=16) {
+          releases.offer(value)
+          if (value?.id===releases.active()?.proof.id) offered=value.id
+        }
+        if (type==='CLOSED') updatesReady=false
+        if (type==='EOSE') {
+          updatesReady=true
+          gossipAfter=Date.now()+1500+Math.random()*3000
+        }
+        return
+      }
       if (type === 'CLOSED' && (id === 'live' || id === reading)) return socket.terminate()
       if (type === 'OK' && pending && id === pending.envelope.id && typeof value === 'boolean') {
         if (value) outbox.accept(url,pending.id)
@@ -154,6 +175,20 @@ function follow(store:Store, outbox:Outbox, url:string) {
           (pending && now-sentAt > 15000)) return socket.terminate()
       if (socket.readyState !== socket.OPEN) return
       if (now-lastPing >= 20000) { lastPing=now; socket.ping() }
+      // Forward only the publisher's original signed announcement. Never send
+      // packages to public relays. An echo suppresses redundant broadcasts.
+      if (updatesReady && now>=gossipAfter) {
+        const proof = releases?.active()?.proof
+        if (proof && proof.id!==offered) {
+          offered=proof.id
+          const last = store.db.prepare('SELECT value FROM settings WHERE key=?').get(forwarding)
+          const [id,time] = String(last?.value??'').split(' ')
+          if (proof.id!==id || now-Number(time)>=86400000) {
+            store.db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').run(forwarding,proof.id+' '+now)
+            send('EVENT',proof)
+          }
+        }
+      }
       try { pump() } catch { socket.terminate() }
     },500)
     const closed = new Promise<void>(resolve=>socket.once('close',()=>{
@@ -178,9 +213,9 @@ function follow(store:Store, outbox:Outbox, url:string) {
   }
 }
 
-export function connectRelays(store:Store, urls:string[]) {
+export function connectRelays(store:Store, urls:string[], releases?:Releases) {
   const outbox = new Outbox(store,urls)
-  const links = urls.map(url=>follow(store,outbox,url))
+  const links = urls.map(url=>follow(store,outbox,url,releases))
   return {
     enqueue:outbox.enqueue,
     status:()=>({
