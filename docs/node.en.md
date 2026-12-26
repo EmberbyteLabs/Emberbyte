@@ -1,0 +1,61 @@
+# Run a home node
+
+[简体中文](node.zh.md) · [Back to README](../README.en.md)
+
+One process serves the web app and the public records API. There is no fixed central node or built-in peer list. The default listener is loopback only. The node initiates connections only to configured peers. Each peer can receive **every public record** on this node, across all channels.
+
+## Configuration
+
+Follow the [build instructions](../README.en.md) first. Configuration comes from the environment at startup. The program does not read `.env` automatically.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `EMBER_HOST` | `127.0.0.1` | Listen address. Choose a specific interface for LAN access. |
+| `PORT` | `4173` | Listen port. `0` requests a temporary port. |
+| `EMBER_DATA` | `.emberbyte` | Private directory for `forum.sqlite`, write-ahead logs and the default key. |
+| `EMBER_KEY_FILE` | `<data directory>/forum.sqlite.key` | A 32-byte binary storage key, generated for a new database. Prefer a separate protected directory. Its parent must exist. |
+| `EMBER_LIMIT` | `20000` | Maximum records. Posts, individual replies, likes and unlikes each count. |
+| `EMBER_PEERS` | Empty | Comma-separated HTTP or HTTPS origins with optional ports. |
+| `EMBER_SYNC_MS` | `10000` | Milliseconds between peer rounds. Range 1000 to 3600000. |
+| `EMBER_TLS_CERT` and `EMBER_TLS_KEY` | Empty | Paths to a PEM certificate chain and private key. Set both together. |
+
+Run concurrent nodes with separate data directories. Keep databases, keys, TLS private keys and logs out of `public/`, `dist/`, the source manifest and version control. Check that `EMBER_KEY_FILE` does not point to an unrelated file.
+
+## Phones and other computers
+
+If you have a trusted HTTPS endpoint, proxy the root of a dedicated domain to `127.0.0.1:4173`. Include both `/api/` and static assets. Preserve response headers, allow GET and JSON POST, and avoid caching the API, `sw.js` or HTML. Do not rewrite assets. The offline installation checks their content digests.
+
+Alternatively, use a certificate matching the hostname and trusted by the devices. Replace these example addresses and paths with your own.
+
+```sh
+EMBER_HOST=192.168.1.20 PORT=8443 \
+EMBER_TLS_CERT=/secure/certs/fullchain.pem \
+EMBER_TLS_KEY=/secure/certs/privkey.pem \
+npm start
+```
+
+Open the hostname that resolves to this computer, such as `https://forum.example.org:8443/`. Resolve certificate warnings before testing offline access. Limit access to trusted devices. The current API needs no login. Any connected client can read public records, submit signed records and consume storage. Do not expose this preview directly through public port forwarding.
+
+Use HTTPS between nodes. Reserve HTTP for loopback or isolated experiments. Signatures protect signed fields. They cannot hide network addresses or prevent eavesdropping, lost data or denial of service. Direct connections can reveal network information to a peer. [WebRTC address privacy](https://www.w3.org/TR/webrtc/#revealing-ip-addresses)
+
+## Backup and recovery
+
+1. Press `Ctrl+C` and wait for the process to exit. Copy the entire `EMBER_DATA` directory, including any SQLite sidecar files. Back up an external key separately. Protect both backups and avoid sharing them together.
+2. Restore the database and original key into an empty destination before starting with the original configuration. Losing the key makes the existing database unreadable. Startup will not create a replacement key for an existing database.
+3. The storage key is separate from the author identity. Node backups do not include browser signing keys. Exports contain public records only. Uninstalling, clearing site data or changing browser or origin may prevent you from posting with the same identity.
+
+Records are encrypted before storage and authenticated against the node ID and record ID. By default the key is beside the database. Someone copying both can decrypt it. Record IDs, order, counts and peer progress remain visible. Older plaintext development databases cannot be opened directly. Preserve the originals, start in a new directory and import verified copies.
+
+## Updates and troubleshooting
+
+- **Upgrade** by backing up and stopping the old node, then building trusted source in a new directory. Reuse the absolute data directory, key path and web origin. Reload when the app offers the update. Keep your only copy of the data separate from the new ZIP.
+- **Offline access** requires an initial online visit. Check readiness in About, then check the origin, certificate, browser Ed25519 support and site storage permissions. Avoid clearing site data as a routine fix.
+- **Stalled synchronization** may reflect a pause, queued records or unreachable peers. Check **Node & sync**. Each batch carries at most 24 records. Until forwarded, new records stay on the device. A closed or suspended browser cannot keep relaying.
+- **Node full** means the batch exceeding the limit was rolled back. Existing records remain readable. Check disk capacity, raise `EMBER_LIMIT` and restart if appropriate. Old posts are not automatically deleted.
+- **Nearby pairing** needs both pages in the foreground on a reachable local network. Guest Wi-Fi can isolate devices and some browsers restrict local connections. Try public file transfer if needed.
+
+For read-only diagnostics, visit `/api/v1/info` and `/api/v1/events?after=0`. Cursors are specific to one node. Verify signatures on every record. IDs and counts alone do not prove integrity.
+
+## Maintainers
+
+When adding source files or build inputs, list them in [sources.txt](../sources.txt), review for personal information and run `npm run bundle`. Live nodes serve the build’s source at `/emberbyte-source.zip`, and notices at `/license.txt` and `/THIRD_PARTY.md`. Modified deployments should offer their own corresponding source. The archive cannot authenticate a first visit to an untrusted site.

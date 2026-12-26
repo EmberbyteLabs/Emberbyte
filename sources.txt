@@ -8,6 +8,12 @@ Start.command
 assets/emberbyte.png
 assets/emberbyte.svg
 docs/demo.html
+docs/forum.en.png
+docs/forum.zh.png
+docs/mobile.en.png
+docs/mobile.zh.png
+docs/node.en.md
+docs/node.zh.md
 docs/relay.en.png
 docs/relay.zh.png
 index.html

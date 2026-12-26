@@ -4,67 +4,105 @@
 
 # A single spark can start a prairie fire
 
-[简体中文](README.md) · **English**
+[简体中文](README.md) · **English** · [AGPL-3.0-only](LICENSE)
 
 We started **Emberbyte** to resist censorship through network firewalls and the arbitrary removal of posts. **We stand against injustice, monopolies over information, and dictatorship.**
 
 When someone writes about an injustice they experienced, others may reply with eyewitness accounts, questions, or corrections. Deleting one post can erase that entire conversation. We believe no platform or government should have the sole power to decide who can speak and what stays on the public record.
 
-That’s why we’re designing a decentralized forum run by its community. Readers can join discussions from a browser. People who want to share storage and bandwidth can use their home computers to keep and relay copies of posts. Our goal is for communities to preserve those records and keep talking even if the original site is blocked or shut down.
+Emberbyte is a decentralized forum run by its community. You can post in a browser, keep a copy on a home computer, or exchange discussions between two devices on the same local network. As long as someone keeps a copy, the conversation can continue after the original site goes offline.
 
-> **Project status**　You can run an offline demo that passes a post and a reply between three simulated devices. Cross-device sync, the forum client, and the node software are still in design.
+> **0.1.0 preview** · Includes a mobile and desktop web app, home nodes, offline posting, replication between nodes, and in-person pairing. Try it on a small trusted network. Posts are public and can be copied. Anonymity, delivery and permanent retention are not guaranteed.
 
-## How does a post reach someone offline?
+![The live forum showing channels, local ranking and node status. All example discussions are fictional.](docs/forum.en.png)
 
-Saturday’s book swap just moved to the ground floor. Xiaohe posts the change at the entrance, but the community computer inside has lost its internet connection. As Shu walks past the entrance, his phone picks up the notice. Inside, it passes the notice to the computer. A reader there leaves a reply, which Shu’s phone can carry back on the way out.
+## Run it on a computer
 
-![Step 5 of the offline demo. All three devices have the notice, but only the community computer has the reply.](docs/relay.en.png)
-
-This is **store, carry, and forward**. Xiaohe’s phone and the community computer never have to be online at the same time. A discussion can travel as long as someone keeps a copy and later encounters another node willing to sync.
-
-## Set up and run the demo
-
-All you need is a modern browser. Once you have the files, the demo works offline without an account, dependencies, or a local server.
-
-1. [Download the ZIP](https://github.com/EmberbyteLabs/Emberbyte/archive/refs/heads/main.zip) and extract it.
-2. Double-click [`docs/demo.html`](docs/demo.html) in the extracted folder. Opening the file on GitHub shows its source code.
-3. Select **English**, then follow the prompts to publish the notice, sync devices, and bring the reply back.
-
-If you prefer Git, clone the repository and open the same file in your browser.
+Install [Node.js](https://nodejs.org/) 22.12 or later, preferably a supported LTS release. The first installation from source requires a network connection.
 
 ```sh
 git clone https://github.com/EmberbyteLabs/Emberbyte.git
 cd Emberbyte
+npm ci
+npm run build
+npm start
 ```
 
-## Try the round trip
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). No account is required. Select **EN** in the header. A new node starts empty. If Node prints an experimental warning about SQLite or Ed25519, wait for the listening address. Press `Ctrl+C` to stop.
 
-| Action | What to look for |
-| --- | --- |
-| Publish the notice on A | Only A has the post. |
-| Sync A ↔ B, then B ↔ C | C receives the notice even though A and C never connect directly. |
-| Reply on C | Only C has the reply so far. |
-| Sync B ↔ C, then A ↔ B | A receives the reply. All three devices now hold the full discussion. |
-| Sync either pair again | The devices add zero records. The reply still appears only once. |
+**Already have the built `Emberbyte-0.1.0.zip`?** Extract it to a writable directory and run `npm start` there. You can also run `Start.command` on macOS or `Start.cmd` on Windows. GitHub’s **Download ZIP** contains source code and needs `npm ci` and `npm run build` first.
 
-The demo keeps a separate set of records for each device in the current page’s memory. It uses no network, Bluetooth, or location services. Refresh the page to clear all records.
+1. Select the avatar in the header to choose a display name. Names can overlap. Select an author to compare the full public key.
+2. Choose a channel and post. Sort by Hot or New, search local posts, replies and authors, or bookmark a thread. Bookmarks and mutes stay in this browser.
+3. Pause synchronization under **Node & sync**, write a post and refresh. It should be pending. Resume synchronization and open the same address in another browser to see it there.
+4. Once **About Emberbyte** says **Ready to open offline**, stop the node and reload the page. Continue reading and writing. Leave the page open when the node returns to send queued records.
 
-## What we want to build
+## Use a phone
 
-| How to participate | Design goal |
-| --- | --- |
-| Browser | Open a link or scan a QR code to read, post, and reply. Read cached threads offline and fill in missing records after reconnecting. |
-| Home node | Host selected communities on a desktop, spare computer, or NAS. Choose how much storage and bandwidth to contribute and how long to keep posts. |
-| Mobile node | Opt in to exchange records with nearby devices over Bluetooth or a local network where the operating system allows it. A locked phone or a brief encounter may prevent a sync from finishing. |
+<img align="right" src="docs/mobile.en.png" width="200" alt="Mobile feed with a new post button">
 
-**Each device ranks posts locally.** We plan to weigh distinct participants, replies, and post age. During a short encounter, devices would prioritize popular threads and reserve some bandwidth for new posts. Disconnected communities may see different rankings. When they reconnect, devices merge records and remove duplicates before ranking posts again.
+Use a **reachable HTTPS address with a certificate trusted by the phone**. On a phone, `127.0.0.1` means the phone itself. Plain HTTP on a LAN may prevent signing and offline use.
 
-**Authors sign and readers verify.** We plan to have authors sign each post and revision so readers’ clients can detect changes before displaying them. Signatures cannot force a node to forward a post or prove that a claim is true. Anyone can copy public posts, so keep private information out of them.
+- Node operators can serve HTTPS directly or use an existing HTTPS reverse proxy. See the [deployment and backup guide](docs/node.en.md).
+- Visit the site and open **About**. Wait for offline readiness. On iPhone, use Safari’s share menu and choose **Add to Home Screen**. In Chrome on Android, use **Install app** or **Add to Home screen**. [Installation guide](https://web.dev/learn/pwa/installation/)
+- Tap **+** to write, **Node** to pause, resume or sync now. Switch languages in the header.
+- **Invite someone** shares the node address. A thread’s share menu offers a link and a public file export. Link QR codes carry URLs. They cannot authenticate the web app.
 
-**Multiple nodes can distribute updates.** We plan to have several maintainers sign a release manifest. Clients will check the signatures, file hashes, and version. The first visit still requires a trusted web entry point because whoever serves the page can also replace its verification code.
+<br clear="right">
 
-## Help test the idea
+## Exchange posts without the original site
 
-Our first real-world test is simple. **If the original author’s device goes offline, can two other devices exchange a stored post and a new reply, then bring all three copies into agreement when the author reconnects?**
+**On the same local network**, open the app on both devices. Select **Node → Nearby exchange**. One person chooses **Invite**. The other chooses **Join**, photographs the invitation from inside the app and creates a response. The sender reads that response and chooses **Connect & exchange**. Copying pairing text also works. Keep both pages open and finish within three minutes.
 
-Share a scenario in [Issues](https://github.com/EmberbyteLabs/Emberbyte/issues). Include the devices, network conditions, sequence of actions, and when you expect each message to arrive. Use fictional examples and leave out personal details and real conversations.
+This is a one-time WebRTC exchange without a public signaling service. Pair only with people you trust, as they may see your network address. Muted authors and pending records are excluded by default. Select **Include pending records** to carry a post you just wrote offline. Imported records follow your current sync settings. The app does not scan or automatically pair in the background.
+
+**When the devices cannot connect**, use **Node & sync** to export and import a public file. A full export includes queued and muted records. It excludes private keys. Files are unencrypted. Files and pairing snapshots are limited to 5,000 records and 8 MiB each. The recipient confirms the import. Invalid signatures reject the file before any records are written.
+
+## Run your own nodes
+
+To try three nodes on one computer, run each command from the project directory in a separate terminal. Each process has a separate database. These examples use macOS or Linux shell syntax.
+
+```sh
+# A
+PORT=4173 EMBER_DATA=.emberbyte/a npm start
+
+# B
+PORT=4174 EMBER_DATA=.emberbyte/b EMBER_PEERS=http://127.0.0.1:4173 npm start
+
+# C
+PORT=4175 EMBER_DATA=.emberbyte/c EMBER_PEERS=http://127.0.0.1:4174 npm start
+```
+
+Post on A. Once [B](http://127.0.0.1:4174) has the post, stop A. Reply on [C](http://127.0.0.1:4175). Restart A once B has the reply. All three should converge. Each configured peer is contacted every ten seconds by default. Only one side needs to list the other. Across machines, substitute reachable addresses you trust.
+
+[Node configuration, backups, upgrades and limits](docs/node.en.md) · [Three-node test](tests/browser/relay.spec.mjs) · [Early simulation](docs/demo.html) (download and open locally for an illustration)
+
+## Trust and privacy
+
+| Mechanism | What it does | Limits |
+| --- | --- | --- |
+| Signed records | The browser signs posts, replies, likes and unlikes with Ed25519. Nodes and readers validate them independently and deduplicate by SHA-256 content ID. | A signature cannot prove a statement true. Names can overlap and activities under one key can be linked. |
+| Local identity | IndexedDB holds a non-exportable private key, records and the outbox. The private key is never uploaded by the app. | Clearing site data loses the identity and unsent records. Another browser, origin or storage context may create another identity. A malicious web app can still request signatures. |
+| Node storage | SQLite record bodies are encrypted with a separate AES-256-GCM node key. | IDs, counts and some metadata remain visible. Anyone with both the key and database can read the records. The public API and exports are readable. |
+| Local ranking | Each device counts distinct likes once and distinct repliers twice, with time decay. | Repeated replies and self-interactions add no weight. A person can still create multiple identities. |
+| Updates | The service worker checks a complete set of build assets before offering a reload. | First use and updates require a trusted web origin. Independent multi-maintainer release signatures are not implemented. |
+
+A node can refuse, hide or delete its own copies. Records already shared cannot be recalled across the network. Avoid private information. This preview does not automatically bypass network blocks or provide comprehensive abuse controls for public deployment.
+
+## Develop and test
+
+The app uses React, TypeScript, Vite, IndexedDB and a service worker. The node uses SQLite built into Node.js. Signing and merge logic live in [shared](shared). The node loads web assets at startup, so rebuild and restart after editing the app.
+
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm run bundle
+```
+
+`npm run bundle` creates a ZIP containing the runtime and source, plus a SHA-256 checksum, under `release/`. A checksum is useful for comparing copies when you have a trusted reference. Update [sources.txt](sources.txt) when adding build inputs, so downloads contain the corresponding source. Use fictional data when [reporting issues](https://github.com/EmberbyteLabs/Emberbyte/issues). Leave out keys, identifying information and real conversations.
+
+## License
+
+© 2026 EmberbyteLabs. Original software is distributed under [GNU AGPL version 3 only](LICENSE) (`AGPL-3.0-only`), without warranty. **About Emberbyte** links to the node’s corresponding source. When offering a modified version over a network, keep the corresponding source available to remote users. Dependencies retain their own licenses. See [NOTICE](NOTICE) and the generated `dist/THIRD_PARTY.md`. The software license grants no additional rights over users’ posts.
