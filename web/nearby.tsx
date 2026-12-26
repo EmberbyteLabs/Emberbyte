@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Check, FileDown, FileImage, QrCode, Radio, RefreshCw, ShieldAlert } from 'lucide-react'
-import { photoText, PairCode } from './qr'
+import { Check, FileDown, Link2, QrCode, Radio, RefreshCw, ShieldAlert } from 'lucide-react'
+import { ReadCode, PairCode } from './qr'
+import { LivePair } from './live'
+import type { Links } from './links'
 import { exportRecords } from './panels'
 import { Pair, type PairProgress } from './pair'
 import { exportBundle } from './local'
@@ -8,53 +10,16 @@ import { CopyButton, Sheet, useText } from './ui'
 import type { Forum } from './useForum'
 import './nearby.css'
 
-function ReadCode({ invite, submit }: {invite: boolean; submit: (value: string) => void}) {
-  const t = useText()
-  const [value, setValue] = useState('')
-  const [error, setError] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const photo = useRef<HTMLInputElement>(null)
-  const saved = useRef<HTMLInputElement>(null)
-  async function read(input: HTMLInputElement) {
-    const file = input.files?.[0]
-    if (!file || busy) return
-    input.value = ''
-    setBusy(true)
-    setError(false)
-    setValue('')
-    try {
-      const text=await photoText(file)
-      if (!text.startsWith('EMBERBYTE-PAIR-1 ')) throw new Error('Invalid pairing code')
-      setValue(text)
-    }
-    catch { setError(true) } finally { setBusy(false) }
-  }
-  return <>
-    <h3>{invite ? t('读取对方的邀请码','Read the invitation') : t('读取对方的回执码','Read the response')}</h3>
-    <p className="muted">{t('拍下完整二维码，或直接粘贴对方的配对文本。照片仅在本机读取。','Photograph the whole code or paste the pairing text. Photos are processed locally.')}</p>
-    <input hidden type="file" ref={photo} accept="image/*" capture="environment" onChange={e=>void read(e.currentTarget)}/>
-    <input hidden type="file" ref={saved} accept="image/*" onChange={e=>void read(e.currentTarget)}/>
-    <div className="hrow">
-      <button className="secondary" onClick={()=>photo.current?.click()} disabled={busy}><Camera/>{t('拍照扫码','Take photo')}</button>
-      <button className="secondary" onClick={()=>saved.current?.click()} disabled={busy}><FileImage/>{t('选择图片','Use image')}</button>
-    </div>
-    <textarea maxLength={8192} spellCheck={false} disabled={busy} value={value} onChange={e=>setValue(e.target.value)}
-      aria-label={t('对方的配对文本','Peer pairing text')} placeholder={t('在此粘贴配对文本…','Paste pairing text…')}/>
-    {error && <p role="alert">{t('没有读到配对码。请重拍清晰的正面照片或复制文本。','Code not detected. Try a clear front-facing photo or copy the text.')}</p>}
-    <button className="primary" disabled={busy || !value.trim()} onClick={()=>submit(value)}>
-      {invite ? t('生成回执码','Create response') : t('连接并交换','Connect & exchange')}</button>
-  </>
-}
+type Stage = 'live' | 'start' | 'incoming' | 'offer' | 'answer' | 'reply' | 'preparing' | 'connecting' | 'large' | PairProgress
 
-type Stage = 'start' | 'incoming' | 'offer' | 'answer' | 'reply' | 'preparing' | 'connecting' | 'large' | PairProgress
-
-export function NearbyPanel({forum,close,scan}: {forum: Forum; close:()=>void;scan?:()=>void}) {
+export function NearbyPanel({forum,close,scan,links}: {forum: Forum; close:()=>void;scan?:()=>void;links:Links}) {
   const t = useText()
   const [stage, setStage] = useState<Stage>('start')
   const [signal, setSignal] = useState('')
   const [includePending, setIncludePending] = useState(false)
   const [outgoing, setOutgoing] = useState<Uint8Array<ArrayBuffer>>()
   const [count, setCount] = useState(0)
+  const [legacy,setLegacy]=useState(false)
   const pair = useRef<Pair | null>(null)
   const eligible = forum.records.filter(record => !forum.muted.includes(record.author) &&
     (includePending || !forum.pending.has(record.id)))
@@ -95,8 +60,25 @@ export function NearbyPanel({forum,close,scan}: {forum: Forum; close:()=>void;sc
 
   return <Sheet title={t('附近直连','Nearby exchange')} close={close}>
     <div className="stack pairing">
+      {stage==='live' && <LivePair links={links} close={close} back={reset}/>}
       {stage === 'start' && <>
-        {scan && <button className="secondary" onClick={scan}><QrCode/>{t('扫码收帖','Scan a post')}</button>}
+        {!!links.items.length && <div className="info-box">
+          <h3>{t('附近设备','Nearby devices')}</h3>
+          {links.items.map(item=><div className="hrow" key={item.id}>
+            <strong>{item.transport} · {item.id}</strong>
+            <span>{item.ready ? t('已发 '+item.sent+' · 新收 '+item.received,'Sent '+item.sent+' · Added '+item.received) : t('连接中','Connecting')}</span>
+            <button className="minor right" onClick={()=>links.stop(item.id)}>{t('断开','Disconnect')}</button>
+          </div>)}
+          <p className="muted">{t('关闭面板后继续交换。离开页面或锁屏可能断开。暂停中继不影响主动直连。','Exchange continues after closing this panel. Leaving or locking may disconnect. Pausing relay sync leaves active links open.')}</p>
+          <button className="secondary" onClick={()=>links.stop()}>{t('全部断开','Disconnect all')}</button>
+        </div>}
+        {scan && !forum.temporary && <div className="hrow">
+          <button className="secondary" onClick={scan}><QrCode/>{t('扫码收帖','Scan a post')}</button>
+          {'RTCPeerConnection' in window && <button className="primary" disabled={links.items.length>=4 || !forum.who}
+            onClick={()=>setStage('live')}><Link2/>{t('同一 Wi-Fi','Same Wi-Fi')}</button>}
+        </div>}
+        {scan && !forum.temporary && <button className="minor" onClick={()=>setLegacy(!legacy)}>{t('和旧版交换一次','One-time exchange with older versions')}</button>}
+        {(!scan || forum.temporary || legacy) && <>
         <div className="info-box">
           <h3><Radio/> {t('面对面交换讨论','Share discussions in person')}</h3>
           <p>{t('两台设备接入同一局域网，保持此页面打开。一方出示邀请，另一方读取后出示回执。配对后只交换一次。','Join the same local network and keep both pages open. One person offers a code, the other reads it and shows a response. Pairing runs one exchange.')}</p>
@@ -111,6 +93,7 @@ export function NearbyPanel({forum,close,scan}: {forum: Forum; close:()=>void;sc
             <button className="primary" onClick={()=>start(true)}><QrCode/>{t('出示邀请','Invite')}</button>
             <button className="secondary" onClick={()=>start(false)}>{t('接收邀请','Join')}</button>
           </div> : <p role="alert">{t('当前浏览器不支持直连，请使用文件交换。','WebRTC unavailable. Use a file instead.')}</p>}
+        </>}
       </>}
       {(stage === 'incoming' || stage === 'reply') && <ReadCode invite={stage === 'incoming'}
         submit={text => void (stage === 'incoming' ? make(outgoing!,text) : connect(text))}/>}

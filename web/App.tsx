@@ -10,6 +10,7 @@ import logo from '../assets/emberbyte.png'
 import { publicSite } from './mode'
 import { useSoftware } from './software'
 import { useOffline } from './offline'
+import { useLinks } from './links'
 import { useForum, usePreference } from './useForum'
 import { Language, Avatar, Sheet, topicName, type Text } from './ui'
 import { NearbyPanel } from './nearby'
@@ -33,6 +34,7 @@ function postId() {
 export function App({forumId}: {forumId: ForumId}) {
   const forum = useForum(forumId)
   const offline = useOffline()
+  const links=useLinks(forum)
   const [language, setLanguage] = usePreference<'zh' | 'en'>('language', 'zh')
   const t = language === 'zh' ? zh : en
   const [order, setOrder] = usePreference<'hot' | 'new'>('order', 'hot')
@@ -182,7 +184,8 @@ export function App({forumId}: {forumId: ForumId}) {
           {shared && !forum.temporary && <div className="offline-tools">
             <button className="minor" onClick={()=>open('about')}><HardDrive/>{offline.available
               ? t('离线就绪','Offline ready') : offline.failed ? t('检查离线文件','Check offline files') : t('准备离线…','Preparing…')}</button>
-            <button className="minor" onClick={()=>open('nearby')}><Radio/>{t('附近直连','Nearby exchange')}</button>
+            <button className={'minor'+(links.items.length?' linked':'')} aria-label={t('附近直连','Nearby exchange')} onClick={()=>open('nearby')}><Radio/>{links.items.length
+              ? t('附近 · '+links.items.length,'Nearby · '+links.items.length) : t('当面同步','In person')}</button>
           </div>}
           {shared && forum.phase === 'online' && !forum.pending.size &&
             <button className={waiting ? 'banner' : 'public-status'} onClick={()=>open('node')}>
@@ -276,7 +279,7 @@ export function App({forumId}: {forumId: ForumId}) {
     {panel === 'archive' && <Archive owner={forum.info?.shareKey} close={close}/>}
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
     {panel === 'node' && <NodePanel forum={forum} close={close} nearby={() => open('nearby')}/>}
-    {panel === 'nearby' && <NearbyPanel forum={forum} close={close} scan={shared?()=>{setIncoming(undefined);open('card')}:undefined}/>}
+    {panel === 'nearby' && <NearbyPanel forum={forum} links={links} close={close} scan={shared?()=>{setIncoming(undefined);open('card')}:undefined}/>}
     {panel === 'card' && <ReceiveCard forum={forum} initial={incoming} close={close}/>}
     {panel === 'about' && <AboutPanel software={software} offline={offline} close={close}/>}
     {panel === 'invite' && <SharePanel forum={forum} close={close}/>}

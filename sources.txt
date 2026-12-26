@@ -84,6 +84,7 @@ shared/forum.ts
 shared/invite.ts
 shared/journal.ts
 shared/limits.ts
+shared/mesh.ts
 shared/network.ts
 shared/portable.ts
 shared/relays.ts
@@ -98,6 +99,7 @@ tests/browser/fixture.mjs
 tests/browser/forum.spec.mjs
 tests/browser/journal.spec.mjs
 tests/browser/limits.spec.mjs
+tests/browser/live.spec.mjs
 tests/browser/nearby.spec.mjs
 tests/browser/offline.spec.mjs
 tests/browser/relay.spec.mjs
@@ -117,6 +119,7 @@ tests/invite.test.mjs
 tests/journal.test.mjs
 tests/limits.test.mjs
 tests/local.test.mjs
+tests/mesh.test.mjs
 tests/node.test.mjs
 tests/peers.test.mjs
 tests/protocol.test.mjs
@@ -142,6 +145,8 @@ web/feed.tsx
 web/hills.svg
 web/journal-cache.ts
 web/journal.tsx
+web/links.ts
+web/live.tsx
 web/local.ts
 web/main.tsx
 web/mode.ts

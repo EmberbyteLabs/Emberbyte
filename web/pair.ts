@@ -5,10 +5,10 @@ const packet = 16 * 1024
 const maxSignal = 8192
 export type PairProgress = 'transferring' | 'failed' | 'timeout' | { received: number }
 
-function readSignal(text: string, type: 'offer' | 'answer'): RTCSessionDescriptionInit {
+export function readSignal(text: string, type: 'offer' | 'answer',tag=prefix): RTCSessionDescriptionInit {
   const value = text.trim()
-  if (value.length > maxSignal || !value.startsWith(prefix)) throw new Error('Invalid invitation')
-  const input = JSON.parse(value.slice(prefix.length))
+  if (value.length > maxSignal || !value.startsWith(tag)) throw new Error('Invalid invitation')
+  const input = JSON.parse(value.slice(tag.length))
   const sdp = input?.sdp
   if (input?.type !== type || typeof sdp !== 'string' ||
       sdp.match(/^m=/gm)?.length !== 1 || !/^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel\s*$/m.test(sdp) ||
@@ -16,6 +16,30 @@ function readSignal(text: string, type: 'offer' | 'answer'): RTCSessionDescripti
     throw new Error('Not a data-only session')
   }
   return { type, sdp }
+}
+
+export async function gather(pc:RTCPeerConnection, tag:string, done:()=>boolean, offer?: string) {
+  if (offer !== undefined) await pc.setRemoteDescription(readSignal(offer, 'offer',tag))
+  await pc.setLocalDescription(offer === undefined ? await pc.createOffer() : await pc.createAnswer())
+  if (pc.iceGatheringState !== 'complete') {
+    await new Promise<void>(resolve => {
+      const finish = () => {
+        clearTimeout(timer)
+        pc.onicegatheringstatechange = null
+        resolve()
+      }
+      const timer = setTimeout(finish, 6000)
+      pc.onicegatheringstatechange = () => {
+        if (pc.iceGatheringState === 'complete') finish()
+      }
+    })
+  }
+  if (done()) throw new Error('Closed')
+  const description = pc.localDescription
+  if (!description || !description.sdp.includes('a=candidate:')) throw new Error('No local route')
+  const signal = tag + JSON.stringify(description.toJSON())
+  if (signal.length > maxSignal) throw new Error('Signal too large')
+  return signal
 }
 
 // No discovery, signaling service, STUN, TURN, microphone or camera access.
@@ -55,30 +79,9 @@ export class Pair {
     }
   }
 
-  async signal(offer?: string) {
-    if (offer !== undefined) await this.pc.setRemoteDescription(readSignal(offer, 'offer'))
-    await this.pc.setLocalDescription(offer === undefined ? await this.pc.createOffer() : await this.pc.createAnswer())
-    if (this.pc.iceGatheringState !== 'complete') {
-      await new Promise<void>(resolve => {
-        const finish = () => {
-          clearTimeout(timer)
-          this.pc.onicegatheringstatechange = null
-          resolve()
-        }
-        const timer = setTimeout(finish, 6000)
-        this.pc.onicegatheringstatechange = () => {
-          if (this.pc.iceGatheringState === 'complete') finish()
-        }
-      })
-    }
-    if (this.stopped) throw new Error('Closed')
-    const description = this.pc.localDescription
-    if (!description || !description.sdp.includes('a=candidate:')) throw new Error('No local route')
-    const signal = prefix + JSON.stringify(description.toJSON())
-    if (signal.length > maxSignal) throw new Error('Signal too large')
-    return signal
+  async signal(offer?:string) {
+    return gather(this.pc,prefix,()=>this.stopped,offer)
   }
-
   async answer(value: string) {
     await this.pc.setRemoteDescription(readSignal(value, 'answer'))
   }

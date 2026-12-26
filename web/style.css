@@ -122,3 +122,5 @@ input:not([type=search]):focus, textarea:focus, select:focus { border-color: #ed
 .offline-tools .minor { font-size: 12px; min-height: 35px; gap: 5px }
 .offline-tools .lucide { width: 15px; height: 15px }
 .offline-tools + .public-status { margin-top: 4px }
+
+.offline-tools .linked { color: #176247; font-weight: 650; background: #e8f8ee }
