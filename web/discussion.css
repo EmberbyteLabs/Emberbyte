@@ -1,0 +1,81 @@
+.post { padding: 20px 22px 13px; margin: 0 0 14px; overflow-wrap: anywhere }
+.byline { min-width: 0; gap: 10px; font-size: 13px; color: var(--dim); flex-wrap: wrap }
+time { font-size: 12px; white-space: nowrap }
+.author { max-width: 100%; color: #403e42; font-weight: 620; min-height: 34px; gap: 6px; justify-content: flex-start }
+.author bdi { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 23ch }
+.author .avatar { margin-right: 3px }
+.author:hover { color: var(--orange) }
+.author .lucide { color: #42856f; width: 16px; height: 16px }
+.tag { white-space: nowrap; margin-left: auto; background: #f4f3f1; border-radius: 7px; padding: 4px 10px; color: #66656a; font-size: 12px }
+.tag:hover { color: var(--orange); background: var(--warm) }
+.pending { display: inline-flex; align-items: center; gap: 4px; color: var(--orange); font-size: 12px }
+.pending svg { width: 13px; height: 13px }
+.post-link { display: block; margin-top: 14px }
+.post-link h2, .post-link .body-text { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden }
+.post-link h2 { -webkit-line-clamp: 2 }
+.post-link .body-text { -webkit-line-clamp: 3; color: #56565e; line-height: 1.75; margin-top: 7px; font-size: 15px }
+.body-text { margin: 8px 0 0; font-size: 16px; white-space: pre-wrap; line-height: 1.85 }
+.post-actions { margin: 14px -8px 0; gap: 8px; color: var(--dim); font-variant-numeric: tabular-nums }
+.post-actions [aria-pressed=true] { color: var(--orange) }
+.post-actions [aria-pressed=true] svg { fill: currentColor }
+.detail { padding: 23px 27px }
+.detail h1 { margin: 22px 0 12px; font-size: 24px }
+.detail .post-actions { margin-top: 21px }
+.discussion { border-top: 1px solid var(--rule); margin-top: 20px; padding-top: 21px }
+.discussion h2 { font-size: 17px; margin-bottom: 13px }
+.discussion h2 span { font-weight: 450; margin-left: 3px }
+.reply-form { margin-bottom: 26px }
+.reply, .reply-form + .reply { border-top: 1px solid var(--rule); padding: 19px 0 }
+.reply .body-text { padding-left: 42px; font-size: 15px }
+input:not([type=search]), textarea, select {
+  padding: 11px 13px;
+  font-size: 16px;
+  font-family: inherit;
+  display: block;
+  border: 1px solid #e1dfdb;
+  border-radius: 10px;
+  outline: none;
+  width: 100%;
+  background: #fcfcfb;
+}
+input[hidden] { display: none }
+label input { margin-top: 6px; font-weight: 400 }
+textarea { resize: vertical; min-height: 90px; max-height: 46dvh; line-height: 1.6 }
+select { width: auto; max-width: 100%; margin-left: auto; font-size: 14px; padding: 7px 12px }
+dialog {
+  color: var(--ink); border: none; border-radius: 21px; background: white;
+  padding: 0; width: min(530px, calc(100% - 32px)); max-width: none; max-height: 90dvh;
+  box-shadow: 0 20px 100px #21141929; overscroll-behavior: contain; overflow-wrap: anywhere;
+}
+dialog::backdrop { background: #19191fa1 }
+body:has(dialog[open]) { overflow: hidden }
+.sheet-head { position: sticky; top: 0; z-index: 1; background: white; padding: 18px 21px 14px 26px; border-bottom: 1px solid var(--rule); justify-content: space-between }
+.sheet-head h2 { font-size: 18px }
+.sheet-body { padding: 23px 26px 27px; font-size: 14px }
+.sheet-body .hrow>strong { max-width: 100%; overflow-wrap: anywhere }
+.stack, .compose { display: flex; flex-direction: column; gap: 16px }
+.stack hr { margin: 3px 0 }
+.stack .muted, .notice { font-size: 13px; line-height: 1.65 }
+.stack details .hrow { margin-top: 12px; justify-content: space-between }
+.stack label { font-weight: 600 }
+.stack .primary, .stack .secondary { flex: 1 0 auto }
+.hrow strong, .hrow div { min-width: 0 }
+.info-box { background: #f8f8f6; padding: 15px; border-radius: 12px; display: flex; gap: 10px; flex-direction: column }
+.info-box .secondary { align-self: start; font-size: 13px; padding: 6px 10px; min-height: 33px }
+.notice { gap: 8px; align-items: flex-start; background: #fff4e8; color: #784829; padding: 12px 13px; border-radius: 10px }
+.notice .lucide { margin-top: 2px; color: var(--orange) }
+.prose p { margin-top: -8px; color: #57565d; line-height: 1.8 }
+.prose h3 .lucide, .prose a { color: var(--orange) }
+.qr { margin: auto }
+.compose input { font-size: 18px; font-weight: 600 }
+.counter { font-size: 12px; align-self: flex-end; margin: -11px 2px -6px }
+.actions { justify-content: flex-end; flex-wrap: wrap; gap: 11px }
+.reply-form .actions { margin-top: 11px }
+[role=alert] { color: #a32c18 }
+[role=status]:empty { display: none }
+@keyframes spin { to { transform: rotate(360deg) } }
+.spin { animation: spin 1.4s linear infinite }
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none }
+  button, a { transition: none }
+}

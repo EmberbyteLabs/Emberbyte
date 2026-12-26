@@ -1,0 +1,76 @@
+import { useState, type FormEvent } from 'react'
+import { Globe2, Send } from 'lucide-react'
+import { topics, type Topic } from '../shared/events.js'
+import { Avatar, Sheet, topicName, useText } from './ui'
+import type { Forum } from './useForum'
+
+export function Composer({forum, initial, close, posted}: {
+  forum: Forum; initial: Topic; close:()=>void; posted:(id:string)=>void
+}) {
+  const t = useText()
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [topic,setTopic] = useState(initial)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState(false)
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (busy || !title.trim() || !body.trim()) return
+    setBusy(true)
+    setError(false)
+    try {
+      const record = await forum.publish({ kind:'post', topic, title:title.trim(), body:body.trim() })
+      posted(record.id)
+    } catch { setError(true) } finally { setBusy(false) }
+  }
+  function cancel() {
+    if (busy) return
+    if (!(title.trim() || body.trim()) || confirm(t('放弃尚未发布的内容？','Discard this draft?'))) close()
+  }
+  return <Sheet title={t('发布帖子','New post')} close={cancel}>
+    <form className="compose" onSubmit={submit}>
+      <div className="hrow"><Avatar id={forum.who}/><strong>{forum.alias}</strong>
+        <select aria-label={t('频道','Channel')} value={topic} onChange={e=>setTopic(e.target.value as Topic)}>
+          {topics.map(key=><option value={key} key={key}># {topicName(key,t)}</option>)}
+        </select>
+      </div>
+      <input autoFocus value={title} onChange={e=>setTitle(e.target.value)}
+        aria-label={t('标题','Title')} placeholder={t('给帖子起个标题','Post title')} maxLength={120} required/>
+      <textarea value={body} onChange={e=>setBody(e.target.value)} rows={7} required maxLength={6000}
+        aria-label={t('正文','Body')} placeholder={t('写下你的见闻、问题或想法…','Share a story, a question, or an idea…')}/>
+      <div className="counter">{body.length} / 6000</div>
+      <p className="notice"><Globe2/>{t('这是公开帖子，联网同步后其他节点可以保留副本。请勿填写隐私信息。','This post is public. Other nodes can keep copies after sync. Avoid private information.')}</p>
+      {error && <p role="alert">{t('保存失败，请检查输入内容或浏览器存储空间。','Could not save. Check the text and browser storage.')}</p>}
+      <div className="actions"><button type="button" className="secondary" onClick={cancel}>{t('取消','Cancel')}</button>
+        <button className="primary" disabled={!title.trim() || !body.trim() || busy}><Send/>
+          {forum.phase==='online' ? t('发布','Publish') : t('保存待同步','Queue post')}</button>
+      </div>
+    </form>
+  </Sheet>
+}
+
+export function ReplyForm({forum,target}: {forum:Forum;target:string}) {
+  const t=useText()
+  const [value,setValue]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState(false)
+  async function reply(e:FormEvent) {
+    e.preventDefault()
+    if (!value.trim() || busy) return
+    setBusy(true)
+    setError(false)
+    try {
+      await forum.publish({kind:'reply',target,body:value.trim()})
+      setValue('')
+    } catch { setError(true) } finally { setBusy(false) }
+  }
+  return <form onSubmit={reply} className="reply-form">
+    <textarea value={value} onChange={e=>setValue(e.target.value)} rows={3} maxLength={2000} required
+      placeholder={t('写下公开回复…','Write a public reply…')} aria-label={t('回复内容','Reply text')}/>
+    <div className="actions">
+      {error && <span role="alert">{t('回复保存失败','Unable to save reply')}</span>}
+      <button className="primary" disabled={busy || !value.trim()}><Send/>
+        {forum.phase==='online' ? t('发送回复','Send reply') : t('保存待同步','Queue reply')}</button>
+    </div>
+  </form>
+}

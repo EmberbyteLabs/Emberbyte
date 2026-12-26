@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { sign, type Content, type Entry } from '../shared/events.js'
+import { NetworkError, type NodeInfo } from '../shared/network.js'
+import { enqueue, importBundle, openForum, readAll, syncOnce } from './local.js'
+
+type Session = Awaited<ReturnType<typeof openForum>>
+type Phase = 'loading' | 'online' | 'offline' | 'full' | 'paused' | 'error'
+
+export function useForum() {
+  const [session, setSession] = useState<Session>()
+  const [records, setRecords] = useState<Entry[]>([])
+  const [pending, setPending] = useState(new Set<string>())
+  const [info, setInfo] = useState<NodeInfo>()
+  const [phase, setPhase] = useState<Phase>('loading')
+  const [syncing, setSyncing] = useState(false)
+  const [lastSync, setLastSync] = useState<number>()
+  const [paused, setPaused] = usePreference('offline', false)
+  const [nickname, setNickname] = usePreference('name', '')
+  const [saved, setSaved] = usePreference<string[]>('saved', [])
+  const [muted, setMuted] = usePreference<string[]>('muted', [])
+  const channel = useRef<BroadcastChannel | null>(null)
+  const refreshId = useRef(0)
+  const busy = useRef(false)
+  const again = useRef(false)
+  const lastWrite = useRef(0)
+  const alive = useRef(true)
+  const who = session?.identity.author ?? ''
+  const alias = nickname || (who ? 'Ember-' + who.slice(0, 5) : '…')
+
+  const refresh = useCallback(async ({db}: Session, reload: boolean) => {
+    const id = ++refreshId.current
+    const [list, queue] = await Promise.all([reload ? readAll(db) : undefined, db.getAllKeys('pending')])
+    if (!alive.current) return
+    // A local publication can race a slow verification pass. Never drop either set.
+    if (list) setRecords(prev => merge(prev, list))
+    if (id === refreshId.current) setPending(new Set(queue))
+  }, [])
+
+  useEffect(() => {
+    let current: Session | undefined
+    alive.current = true
+    openForum().then(async opened => {
+      if (!alive.current) return opened.db.close()
+      current = opened
+      await refresh(opened, true)
+      setSession(opened)
+      if ('BroadcastChannel' in window) {
+        channel.current = new BroadcastChannel('emberbyte-records')
+        channel.current.onmessage = () => { void refresh(opened, true) }
+      }
+    }).catch(() => setPhase('error'))
+    return () => { alive.current = false; current?.db.close(); channel.current?.close() }
+  }, [refresh])
+
+  const sync = useCallback(async () => {
+    if (!session || paused) return
+    if (busy.current) { again.current = true; return }
+    busy.current = true
+    setSyncing(true)
+    try {
+      do {
+        again.current = false
+        const result = await syncOnce(session.db, location.origin)
+        setInfo(result.info)
+        setLastSync(Date.now())
+        setPhase('online')
+        await refresh(session, result.received > 0)
+        if (result.received) channel.current?.postMessage('updated')
+        if (result.more) again.current = true
+      } while (again.current && alive.current && localStorage.getItem('ember:offline') !== 'true')
+    } catch (e) {
+      setPhase(e instanceof NetworkError && e.status === 507 ? 'full' : 'offline')
+      await refresh(session, true)
+    } finally {
+      busy.current = false
+      setSyncing(false)
+    }
+  }, [session, paused, refresh])
+
+  useEffect(() => {
+    if (!session || paused) return
+    const run = () => { if (!document.hidden && navigator.onLine) void sync() }
+    const offline = () => setPhase('offline')
+    if (navigator.onLine) void sync()
+    else offline()
+    const timer = setInterval(run, 10000)
+    window.addEventListener('online', run)
+    window.addEventListener('offline', offline)
+    document.addEventListener('visibilitychange', run)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('online', run)
+      window.removeEventListener('offline', offline)
+      document.removeEventListener('visibilitychange', run)
+    }
+  }, [session, paused, sync])
+
+  async function added(list: Entry[]) {
+    if (!session || !list.length) return
+    ++refreshId.current
+    setRecords(prev => merge(prev, list))
+    setPending(prev => new Set([...prev, ...list.map(e => e.id)]))
+    channel.current?.postMessage('updated')
+    if (navigator.onLine) void sync()
+  }
+
+  async function publish(content: Content) {
+    if (!session) throw new Error('Storage unavailable')
+    lastWrite.current = Math.max(Date.now(), lastWrite.current + 1)
+    const event = await sign(session.identity, alias, content, lastWrite.current)
+    await added(await enqueue(session.db, [event]))
+    return event
+  }
+
+  async function receive(file: Blob) {
+    if (!session) throw new Error('Storage unavailable')
+    const list = await importBundle(session.db, file)
+    await added(list)
+    return list.length
+  }
+
+  return {
+    records, pending, alias, who, info, syncing, lastSync, saved, muted,
+    phase: paused && session ? 'paused' as const : phase, paused,
+    setNickname, setPaused, publish, receive, sync,
+    bookmark: (id: string) => setSaved(prev => toggle(prev, id)),
+    mute: (id: string) => setMuted(prev => toggle(prev, id))
+  }
+}
+
+function merge(known: Entry[], incoming: Entry[]) {
+  const all = new Map(known.map(entry => [entry.id, entry]))
+  for (const entry of incoming) all.set(entry.id, entry)
+  return Array.from(all.values())
+}
+
+function toggle(list: string[], value: string) {
+  return list.includes(value) ? list.filter(item => item !== value) : [...list, value]
+}
+
+export function usePreference<T>(key: string, initial: T) {
+  const storageKey = 'ember:' + key
+  const [value, setValue] = useState<T>(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey) ?? 'null') ?? initial }
+    catch { return initial }
+  })
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify(value)) } catch { /* Session only */ }
+  }, [storageKey, value])
+  useEffect(() => {
+    const update = (event: StorageEvent) => {
+      if (event.key === storageKey && event.newValue) setValue(JSON.parse(event.newValue))
+    }
+    window.addEventListener('storage', update)
+    return () => window.removeEventListener('storage', update)
+  }, [storageKey])
+  return [value, setValue] as const
+}
+
+export type Forum = ReturnType<typeof useForum>

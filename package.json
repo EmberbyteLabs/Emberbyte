@@ -9,14 +9,26 @@
   "scripts": {
     "build:node": "tsc -p tsconfig.node.json",
     "test": "npm run build:node && node --experimental-sqlite --test tests/*.test.mjs",
-    "start": "node --experimental-sqlite build/node/main.js"
+    "start": "node --experimental-sqlite build/node/main.js",
+    "check": "tsc --noEmit -p tsconfig.web.json",
+    "build:web": "npm run check && vite build",
+    "build": "npm run build:node && npm run build:web",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.60.0",
     "@types/node": "22.15.30",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "fake-indexeddb": "^6.2.4",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "^8.0.0"
   },
   "dependencies": {
-    "idb": "^8.0.3"
+    "idb": "^8.0.3",
+    "lucide-react": "^1.0.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   }
 }

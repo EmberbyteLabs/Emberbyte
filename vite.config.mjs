@@ -1,0 +1,6 @@
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  // The node only serves same-origin assets. Keep the CSP free of inline data.
+  build: { assetsInlineLimit: 0 },
+})
