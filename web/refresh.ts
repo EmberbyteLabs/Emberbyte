@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Forum } from './useForum'
 import type { Links } from './links'
+import type { RadioState } from './bluetooth'
 import type { Text } from './ui'
 
-export function useRefresh(forum:Forum,links:Links,t:Text,enabled:boolean,nearby?:()=>void) {
+export function useRefresh(forum:Forum,links:Links,t:Text,enabled:boolean,nearby?:RadioState) {
   const latest=useRef({forum,links,t,enabled,nearby})
   latest.current={forum,links,t,enabled,nearby}
   const [message,setMessage]=useState('')
@@ -22,7 +23,7 @@ export function useRefresh(forum:Forum,links:Links,t:Text,enabled:boolean,nearby
     setRunning(true)
     setMessage(t('正在查找新帖…','Checking for posts…'))
     links.sync()
-    nearby?.()
+    nearby?.refresh?.()
     try { await Promise.all([forum.sync(),new Promise(resolve=>setTimeout(resolve,1250))]) }
     finally {
       active.current=false
@@ -33,9 +34,12 @@ export function useRefresh(forum:Forum,links:Links,t:Text,enabled:boolean,nearby
         const connected=now.forum.phase==='online' && (!now.forum.device || !!now.forum.relays?.online)
         setRunning(false)
         setMessage(added>0 ? t('收到 '+added+' 条更新',added+' new records') :
-          local || connected ? t('已检查更新','Checked for updates') :
+          local ? t('已与附近设备检查更新','Checked nearby devices') :
+          now.nearby?.state==='denied' ? t('蓝牙权限已关闭，可在设置中开启','Bluetooth permission is off') :
+          now.nearby?.state==='unavailable' ? t('蓝牙暂不可用','Bluetooth unavailable') :
+          now.nearby?.enabled ? t('正在寻找附近设备','Looking for nearby devices') :
+          connected ? t('已检查更新','Checked for updates') :
           now.forum.paused && !now.forum.nearbyOnly ? t('已暂停联网同步','Internet sync paused') :
-          nearby ? t('正在寻找附近设备','Looking for nearby devices') :
           t('暂时没有连接，仍可看帖和发帖','Offline. You can still read and post.'))
         timer.current=window.setTimeout(()=>setMessage(''),2400)
       }

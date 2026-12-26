@@ -5,8 +5,8 @@ import { test, expect, button, publish, waitCount, menu } from './fixture.mjs'
 async function openPair(page) {
   await menu(page,'节点与同步')
   const dialog = page.getByRole('dialog')
-  await button(dialog,'附近直连').click()
-  await expect(dialog.getByRole('heading',{name:'附近直连'})).toBeVisible()
+  await button(dialog,'附近同步').click()
+  await expect(dialog.getByRole('heading',{name:'附近同步'})).toBeVisible()
   return dialog
 }
 

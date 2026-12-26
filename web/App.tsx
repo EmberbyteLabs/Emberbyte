@@ -58,7 +58,7 @@ export function App({forumId}: {forumId: ForumId}) {
   }
   const ready = !!forum.who
   const bluetooth=useBluetooth(links,t,ready && forumId===PUBLIC)
-  const refresh=useRefresh(forum,links,t,ready && !panel && !detail && !searching,bluetooth?.refresh)
+  const refresh=useRefresh(forum,links,t,ready && !panel && !detail && !searching,bluetooth)
   const more=useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const takeCard=()=>{
@@ -189,10 +189,11 @@ export function App({forumId}: {forumId: ForumId}) {
           <button className="secondary" onClick={() => location.reload()}>{t('重试','Retry')}</button>
         </div> : !ready ? <div className="empty" role="status"><RefreshCw className="spin"/>{t('读取本机记录…','Loading records…')}</div>
         : <>
-          {((forum.phase !== 'online' && forum.phase !== 'loading') || forum.pending.size > 0) &&
+          {!forum.nearbyOnly && ((forum.phase !== 'online' && forum.phase !== 'loading') || forum.pending.size > 0) &&
             <button className="banner" onClick={() => open('node')}>
-              <Network/>{forum.nearbyOnly?t('仅附近交流','Nearby only'):statusName(forum.phase,t)} · {forum.pending.size
-                ? t(forum.pending.size+' 条记录已存本机，等待同步',forum.pending.size+' saved locally, pending sync')
+              <Network/>{statusName(forum.phase,t)} · {forum.pending.size
+                ? forum.device ? t(forum.pending.size+' 条记录已存本机，等待联网确认',forum.pending.size+' saved, awaiting online confirmation')
+                  : t(forum.pending.size+' 条记录已存本机，等待同步',forum.pending.size+' saved locally, pending sync')
                 : t('显示本机记录','Showing local records')}<ChevronRight className="right"/>
             </button>}
           {shared && !forum.temporary && <div className="offline-tools">
@@ -203,8 +204,12 @@ export function App({forumId}: {forumId: ForumId}) {
                   : relays.pending ? t(relays.pending+' 条待中继确认',relays.pending+' awaiting relay confirmation')
                   : t('已连接','Connected')}
               </button>}
+            {forum.nearbyOnly && !links.items.length && <button className="minor" onClick={()=>open('node')}>
+              <Radio/>{t('仅附近交流','Nearby only')}</button>}
             {links.items.length>0 && <button className="minor linked" aria-label={t('附近设备','Nearby devices')} onClick={()=>open('nearby')}>
-              <Radio/>{t('附近 · '+links.items.length,'Nearby · '+links.items.length)}</button>}
+              <Radio/>{links.items.some(item=>item.ready)
+                ? t('附近已连接 · '+links.items.filter(item=>item.ready).length,'Nearby · '+links.items.filter(item=>item.ready).length)
+                : t('正在连接附近设备','Connecting nearby')}</button>}
             <button className="minor" onClick={()=>open('about')}><HardDrive/>{offline.available
               ? t('离线就绪','Offline ready') : offline.failed ? t('检查离线文件','Check offline files') : t('准备离线…','Preparing…')}</button>
           </div>}
@@ -281,7 +286,7 @@ export function App({forumId}: {forumId: ForumId}) {
         {shared && !forum.temporary && <button onClick={()=>open('archive')}><ArchiveIcon/>{t('本地旧帖','Local archive')}</button>}
         <hr/>
         <button onClick={()=>open('node')} aria-label={t('节点与同步','Node & sync')}><Network/>{t('节点与同步','Node & sync')}
-          <small className="right">{statusName(forum.phase,t)}</small></button>
+          <small className="right">{forum.nearbyOnly?t('仅附近交流','Nearby only'):statusName(forum.phase,t)}</small></button>
         <button onClick={()=>{setLanguage(language === 'zh' ? 'en' : 'zh');close()}}><Languages/>{t('English','简体中文')}</button>
         <button onClick={()=>open('journal')}><BookOpen/>{t('开发日志','Developer log')}</button>
         <button onClick={()=>open('about')}><Info/>{t('关于 Emberbyte','About Emberbyte')}</button>
@@ -294,7 +299,7 @@ export function App({forumId}: {forumId: ForumId}) {
     </Suspense>}
     {panel === 'archive' && <Archive owner={forum.info?.shareKey} close={close}/>}
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
-    {panel === 'node' && <NodePanel forum={forum} bluetooth={bluetooth} close={close} nearby={() => open('nearby')}/>}
+    {panel === 'node' && <NodePanel forum={forum} bluetooth={bluetooth} checkNearby={links.sync} close={close} nearby={() => open('nearby')}/>}
     {panel === 'nearby' && <NearbyPanel forum={forum} links={links} bluetooth={bluetooth} close={close} scan={shared?()=>{setIncoming(undefined);open('card')}:undefined}/>}
     {panel === 'card' && <ReceiveCard forum={forum} initial={incoming} close={close}/>}
     {panel === 'about' && <AboutPanel software={software} offline={offline} close={close}/>}

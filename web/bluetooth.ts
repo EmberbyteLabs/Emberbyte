@@ -12,10 +12,10 @@ type EventBody={run:string;type:string;data?:string}
 // The app chooses the central or peripheral role in short staggered windows.
 // A person only opts in once. No device identifiers or pairings are retained.
 export function useBluetooth(links:Links,t:Text,available:boolean) {
-  const [allow,setAllow]=usePreference<boolean|null>('bluetooth',null,PUBLIC)
+  const [allow,setAllow]=usePreference<boolean|null|'denied'>('bluetooth',null,PUBLIC)
   const [state,setState]=useState<State>('off')
   const [restart,setRestart]=useState(0)
-  const active=available && native && !!allow
+  const active=available && native && allow===true
   const wake=useRef<(()=>void)|undefined>(undefined)
 
   useEffect(()=>{
@@ -102,6 +102,9 @@ export function useBluetooth(links:Links,t:Text,available:boolean) {
             frames.sent()
             break
           case 'denied':
+            end()
+            setAllow('denied')
+            break
           case 'unavailable':
             end()
             setState(body.type)
@@ -136,18 +139,18 @@ export function useBluetooth(links:Links,t:Text,available:boolean) {
       window.removeEventListener('pageshow',visibility)
       end()
     }
-  },[active,links.join,restart])
+  },[active,links.join,restart,setAllow])
 
   const toggle=useCallback(()=>{
-    if (allow) {setAllow(false);return}
+    if (allow===true) {setAllow(false);return}
     const agree=confirm(t('允许附近自动同步？打开应用时，蓝牙会与附近的 Emberbyte 设备交换公开记录，包括待发帖子。其他设备可保存并转发。可在「节点与同步」关闭。','Allow nearby sync? While the app is open, Bluetooth exchanges public records including queued posts with nearby Emberbyte devices. Others can save and forward them. Turn off in Node & sync.'))
     setAllow(agree)
   },[allow,setAllow,t])
   if (!native) return
   return {
-    enabled:!!allow,state,toggle,
-    retry:()=>setRestart(prev=>prev+1),
-    refresh:allow===false ? undefined : ()=>{ if (allow===null) toggle(); else wake.current?.() }
+    enabled:allow===true,state:allow==='denied'?'denied' as const:state,toggle,
+    retry:()=>allow==='denied'?toggle():setRestart(prev=>prev+1),
+    refresh:allow===null ? toggle : allow===true ? ()=>wake.current?.() : undefined
   }
 }
 export type RadioState=ReturnType<typeof useBluetooth>

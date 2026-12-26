@@ -14,7 +14,7 @@ export function SendCard({post,back}:{post:Post;back:()=>void}) {
   const [page,setPage]=useState(0)
   return <div className="stack pairing">
     <h3>{post.title}</h3>
-    <p>{t('让对方打开「附近直连 → 扫码收帖」。二维码内含公开正文和签名，不需要网络。','Use Nearby exchange → Scan a post on the other device. Codes carry the public post and signature offline.')}</p>
+    <p>{t('让对方打开「扫码邀请 → 当面收帖 → 扫码收帖」。二维码内含公开正文和签名，不需要网络。','Use Nearby exchange → Scan a post on the other device. Codes carry the public post and signature offline.')}</p>
     <PairCode signal={publicSite+frames[page]}/>
     {frames.length>1 ? <div className="hrow">
       <button className="secondary" disabled={!page} onClick={()=>setPage(page-1)}>{t('上一张','Previous')}</button>

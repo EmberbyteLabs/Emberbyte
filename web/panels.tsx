@@ -91,7 +91,7 @@ export function BluetoothControl({radio}:{radio:NonNullable<RadioState>}) {
   </div>
 }
 
-export function NodePanel({forum,close,nearby,bluetooth}:{forum:Forum;close:()=>void;nearby:()=>void;bluetooth:RadioState}) {
+export function NodePanel({forum,close,nearby,bluetooth,checkNearby}:{forum:Forum;close:()=>void;nearby:()=>void;bluetooth:RadioState;checkNearby:()=>void}) {
   const t=useText()
   const file=useRef<HTMLInputElement>(null)
   const [message,setMessage]=useState('')
@@ -114,14 +114,16 @@ export function NodePanel({forum,close,nearby,bluetooth}:{forum:Forum;close:()=>
   return <Sheet title={t('节点与同步','Node & sync')} close={close}>
     <div className="stack">
       <div className="info-box">
-        <div className="hrow"><Globe2/><strong>{forum.device?t('本机独立节点','This device'):location.host}</strong><span className="right">{statusName(forum.phase,t)}</span></div>
+        <div className="hrow"><Globe2/><strong>{forum.device?t('本机独立节点','This device'):location.host}</strong><span className="right">{forum.nearbyOnly?t('仅附近交流','Nearby only'):statusName(forum.phase,t)}</span></div>
         <p className="muted">{t('最近同步','Last sync')} · {forum.lastSync ? new Date(forum.lastSync).toLocaleTimeString() : '—'}</p>
-        <p>{t('本机记录','Local records')} {forum.records.length} · {t('待同步','Pending')} {forum.pending.size}</p>
+        <p>{t('本机记录','Local records')} {forum.records.length}{!forum.nearbyOnly && <> · {forum.device?t('待联网确认','Awaiting online confirmation'):t('待同步','Pending')} {forum.pending.size}</>}</p>
         {forum.forumId === PUBLIC ? <>
           <p><strong>{t('公共广场','Public forum')}</strong> · {PUBLIC}</p>
-          <p>{t('在线中继','Online relays')} {forum.relays ? forum.relays.online+' / '+forum.relays.configured : '—'}
-            {' · '}{t('待中继确认','Unconfirmed')} {forum.relays?.pending ?? '—'}</p>
-          <p className="muted">{forum.relays?.configured===0
+          {!forum.nearbyOnly && <p>{t('在线中继','Online relays')} {forum.relays ? forum.relays.online+' / '+forum.relays.configured : '—'}
+            {' · '}{t('待中继确认','Unconfirmed')} {forum.relays?.pending ?? '—'}</p>}
+          <p className="muted">{forum.nearbyOnly
+            ? t('帖子保存在本机。附近设备收到后可以继续转发。','Posts are saved here. Nearby devices can pass them on.')
+            : forum.relays?.configured===0
             ? t('当前仅通过附近设备交流。公开记录留在本机，恢复互联网同步后可能被转发。','Nearby only. Public records stay on this device until shared or Internet sync is enabled.')
             : forum.device
             ? t('本机直接同步，无需电脑。中继能看到设备出口 IP 并保存公开互动。锁屏或切到后台可能暂停同步，回来后自动继续。','Syncs directly without a computer. Relays see your IP and may store public actions. Return to the app to resume after locking or switching away.')
@@ -134,11 +136,11 @@ export function NodePanel({forum,close,nearby,bluetooth}:{forum:Forum;close:()=>
       {!forum.nearbyOnly && <div className="hrow">
         <button className="secondary" onClick={()=>forum.setPaused(!forum.paused)}>
           {forum.paused?t('恢复同步','Resume sync'):t('暂停同步','Pause sync')}</button>
-        <button className="primary" disabled={forum.syncing||forum.paused} onClick={()=>void forum.sync()}>
+        <button className="primary" disabled={forum.syncing||forum.paused} onClick={()=>{checkNearby(); bluetooth?.refresh?.(); void forum.sync()}}>
           <RefreshCw className={forum.syncing?'spin':''}/>{t('立即同步','Sync now')}</button>
       </div>}
-      {!forum.nearbyOnly && <p className="muted">{t('同步开启时，页面打开期间会定期交换已签名的公开记录。暂停后新记录留在本机，已开始的传输可能仍会完成。','When enabled, this page syncs signed public records while open. Pausing keeps new records here. Transfers in progress may finish.')}</p>}
-      <button className="secondary" onClick={nearby} disabled={!forum.who}><Radio/>{t('附近直连','Nearby exchange')}</button>
+      {!forum.nearbyOnly && <p className="muted">{t('暂停联网同步后，已开始的传输仍可能完成。已开启的附近同步可继续收发公开记录，包括待发内容。','Pausing network sync allows in-flight transfers to finish. Active nearby connections can still exchange public records, including queued posts.')}</p>}
+      <button className="secondary" onClick={nearby} disabled={!forum.who}><Radio/>{t('附近同步','Nearby exchange')}</button>
       <hr/>
       <h3>{t('用文件传递讨论','Carry discussions in a file')}</h3>
       <p className="muted">{t('导出本机保存的全部公开记录，包含已屏蔽的内容和待同步记录，不含私钥。文件未加密，最多 5,000 条或 8 MiB。','Exports all public records here, including muted and queued entries. No private key. Unencrypted, up to 5,000 records or 8 MiB.')}</p>
@@ -261,7 +263,7 @@ export function SharePanel({forum,postId,close,nearby}:{forum:Forum;postId?:stri
           : t('分享此节点的入口','Share this node instead')}</button>}
       {nearby && <button className="secondary" onClick={nearby}><Radio/>{t('当面收帖','Receive in person')}</button>}
       {blocked && <p role="alert">{t('切换失败。请检查 Wi-Fi 连接，多网卡时可设置 EMBER_LAN_IP 后重启。','Could not switch sharing. Check Wi-Fi or set EMBER_LAN_IP and restart if using several adapters.')}</p>}
-      {postId && forum.pending.has(postId) && <p className="muted">{t('这篇帖子还在等待同步。','This post is still waiting for sync.')}</p>}
+      {postId && forum.pending.has(postId) && <p className="muted">{t('对方可能还没收到。可以出示离线帖码直接传过去。','If the post is missing, show the offline post code to share it directly.')}</p>}
       {postId && <button className="secondary" onClick={()=>{
         try { exportRecords(forum.records.filter(e=>e.id===postId || (e.kind!=='post' && e.target===postId))) }
         catch { setFailed(true) }

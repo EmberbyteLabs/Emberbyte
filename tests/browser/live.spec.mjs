@@ -57,7 +57,7 @@ test('three isolated browser nodes relay new posts, replies and reactions live a
     for(const page of pages)await page.reload()
     await connect(a,b)
     await connect(b,c)
-    await expect(button(b,'附近设备')).toHaveText(/附近 · 2/)
+    await expect(button(b,'附近设备')).toHaveText(/附近已连接 · 2/)
     await publish(a,'路过的帖子','传给另一台设备。',true)
     await expect(c.getByText('路过的帖子')).toBeVisible()
     await c.getByText('路过的帖子').click()

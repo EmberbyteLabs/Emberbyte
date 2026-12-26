@@ -59,7 +59,7 @@ export function NearbyPanel({forum,close,scan,links,bluetooth}: {bluetooth:Radio
     catch { pair.current?.close(); setStage('failed') }
   }
 
-  return <Sheet title={t('附近直连','Nearby exchange')} close={close}>
+  return <Sheet title={t('附近同步','Nearby exchange')} close={close}>
     <div className="stack pairing">
       {stage==='live' && <LivePair links={links} close={close} back={reset}/>}
       {stage === 'start' && <>
@@ -67,7 +67,7 @@ export function NearbyPanel({forum,close,scan,links,bluetooth}: {bluetooth:Radio
         {!!links.items.length && <div className="info-box">
           <h3>{t('附近设备','Nearby devices')}</h3>
           {links.items.map(item=><div className="hrow" key={item.id}>
-            <strong>{item.transport} · {item.id}</strong>
+            <strong>{item.transport==='BLE'?t('蓝牙','Bluetooth'):'Wi-Fi'} · {item.id}</strong>
             <span>{item.ready ? t('已发 '+item.sent+' · 新收 '+item.received,'Sent '+item.sent+' · Added '+item.received) : t('连接中','Connecting')}</span>
             <button className="minor right" onClick={()=>{if(item.transport==='BLE' && bluetooth?.enabled) bluetooth.toggle(); links.stop(item.id)}}>{t('断开','Disconnect')}</button>
           </div>)}

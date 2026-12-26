@@ -23,7 +23,7 @@ function Byline({ record, forum, visitAuthor, now, visitTopic }: Actions & { rec
       <BadgeCheck aria-label={t('签名已验证','Signature verified')}/>
     </button>
     <time dateTime={date.toISOString()} title={date.toLocaleString()}>{dateLabel(record.created, now, t)}</time>
-    {forum.pending.has(record.id) && <span className="pending"><Clock3/>{t('待同步','Pending')}</span>}
+    {!forum.nearbyOnly && record.author===forum.who && forum.pending.has(record.id) && <span className="pending"><Clock3/>{forum.device?t('待确认','Queued'):t('待同步','Pending')}</span>}
     {record.kind === 'post' && <button className="tag" onClick={() => visitTopic(record.topic)}>
       # {topicName(record.topic, t)}
     </button>}
