@@ -80,6 +80,7 @@ shared/invite.ts
 shared/limits.ts
 shared/network.ts
 shared/portable.ts
+shared/relays.ts
 shared/release.ts
 shared/threads.ts
 sources.txt
@@ -95,6 +96,7 @@ tests/browser/source.spec.mjs
 tests/browser/update.spec.mjs
 tests/browser/updates-owner.spec.mjs
 tests/desktop.test.mjs
+tests/device.test.mjs
 tests/distribution.test.mjs
 tests/events.test.mjs
 tests/forum.test.mjs
@@ -117,6 +119,7 @@ tsconfig.web.json
 vite.config.mjs
 web/App.tsx
 web/compose.tsx
+web/device-queue.ts
 web/discussion.css
 web/feed.tsx
 web/hills.svg

@@ -147,6 +147,12 @@ Keep the original `content` string while verifying the outer ID and signature. T
 
 [Peer replication](../node/peers.ts) · [Envelope](../shared/envelope.ts) · [Relay transport](../node/relays.ts) · [Outbox](../node/outbox.ts) · [Isolated test relay](../tests/relay.mjs)
 
+### Persistent queue for a standalone browser node
+
+Tabs in one browser profile at the same origin and application path share a device key and IndexedDB queue. Temporary LAN rooms and desktop clients have separate stores. A single transaction records the signed action, outstanding receipt, per-relay deliveries and rate reservations. Arrival-time limits, duplicates and the 20,000-record ceiling apply before commit. A rejected batch makes no changes. Receiving a relay copy never schedules a broadcast.
+
+Only one tab can claim a particular delivery at a time. Another tab can resume it after 15 seconds. All targets and retries share the first signed envelope. The first matching positive receipt clears the visible pending status while the other copies continue independently. When relays change, add new targets only for submissions that still lack a receipt. Messages, signatures and public keys are readable in browser storage. The private Web Crypto key is non-exportable and is lost if site data is cleared.
+
 ## 5. Thread merge and ranking
 
 Take the union of verified events by ID. Multiple deliveries have the same effect as one. Build root threads first, then attach replies and reactions. Keep unresolved actions until the post arrives and rebuild the view. Replies target the root. Sort replies by ascending `(created,id)`, comparing tied IDs in ASCII lexicographic order.

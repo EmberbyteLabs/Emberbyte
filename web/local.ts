@@ -1,18 +1,27 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { batchSize, newIdentity, temporaryIdentity, verify, verifyBatch, type Entry, type Identity } from '../shared/events.js'
 import { LOCAL, PUBLIC, eventVersion, type ForumId } from '../shared/forum.js'
-import { Limited, deliver } from '../shared/limits.js'
+import type { Envelope } from '../shared/envelope.js'
+import { Limited, deliver, duplicateMs, reservations, type Stamp } from '../shared/limits.js'
 import { localRoom } from '../shared/invite.js'
 import { NetworkError, nodeInfo, pull, push } from '../shared/network.js'
+
+type Device = { urls: readonly string[]; fingerprint: (message:string)=>string }
+type Attempt = { url:string; id:string; due:number; attempts:number; lease?:string }
 
 interface LocalSchema extends DBSchema {
   keys: { key: string; value: Identity }
   records: { key: string; value: Entry }
   pending: { key: string; value: Entry }
   cursors: { key: string; value: number }
+  deliveries: { key:[string,string]; value:Attempt; indexes:{byDue:[string,number]; byId:string} }
+  envelopes: { key:string; value:Envelope }
+  arrivals: { key:number; value:Stamp; indexes:{byTime:number} }
 }
 
 export type ForumDB = IDBPDatabase<LocalSchema>
+const devices = new WeakMap<ForumDB, Device>()
+export class DeviceFull extends Error {}
 const scopes = new WeakMap<ForumDB, ForumId>()
 function scope(db: ForumDB) {
   const id = scopes.get(db)
@@ -36,18 +45,27 @@ export async function selectForum() {
   return current
 }
 
-export async function openForum(name = 'emberbyte-v1', forum: ForumId = LOCAL) {
+export async function openForum(name = 'emberbyte-v1', forum: ForumId = LOCAL, device?: Device) {
   const room = localRoom()
+  if (device && (room || forum !== PUBLIC || !device.urls.length)) throw new Error('Public device required')
   const base = (forum === PUBLIC ? PUBLIC + ':' : '') + name
-  const db = await openDB<LocalSchema>(room ? base + ':room:' + room : base, 1, {
+  const db = await openDB<LocalSchema>(device ? 'device-v1:' + base : room ? base + ':room:' + room : base, 1, {
     upgrade(store) {
       store.createObjectStore('keys')
       store.createObjectStore('records', {keyPath:'id'})
       store.createObjectStore('pending', {keyPath:'id'})
       store.createObjectStore('cursors')
+      if (device) {
+        const rows = store.createObjectStore('deliveries',{keyPath:['url','id']})
+        rows.createIndex('byDue',['url','due'])
+        rows.createIndex('byId','id')
+        store.createObjectStore('envelopes')
+        store.createObjectStore('arrivals',{autoIncrement:true}).createIndex('byTime','time')
+      }
     }
   })
   scopes.set(db,forum)
+  if (device) devices.set(db,device)
   if (room) return {db, ...await temporaryIdentity(forum === PUBLIC ? PUBLIC + ':' + room : room), temporary:true}
   let registered = false
   let identity = await db.get('keys', 'me')
@@ -76,20 +94,53 @@ export async function readAll(db: ForumDB) {
   return valid
 }
 
-async function save(db: ForumDB, events: Entry[], checkpoint?: [string, number]) {
-  const tx = db.transaction(['records', 'pending', 'cursors'], 'readwrite')
-  const records = tx.objectStore('records')
-  const added: Entry[] = []
-  for (const entry of events) {
-    if (await records.getKey(entry.id)) continue
-    await records.add(entry)
-    // Local submissions and files are queued atomically with the displayed record.
-    if (!checkpoint) await tx.objectStore('pending').put(entry)
-    added.push(entry)
+async function save(db: ForumDB, events: Entry[], checkpoint?: [string, number] | string) {
+  const device = devices.get(db)
+  const tx = db.transaction(device
+    ? ['records','pending','cursors','deliveries','arrivals'] as const
+    : ['records','pending','cursors'] as const, 'readwrite')
+  try {
+    const records = tx.objectStore('records')
+    const added: Entry[] = []
+    const ids = new Set<string>()
+    for (const entry of events) {
+      if (ids.has(entry.id) || await records.getKey(entry.id)) continue
+      ids.add(entry.id)
+      added.push(entry)
+    }
+    if (device && added.length) {
+      if (await records.count() + added.length > 20_000) throw new DeviceFull('Device full')
+      const arrivals = tx.objectStore('arrivals')
+      const now = Date.now()
+      const expired = await arrivals.index('byTime').getAllKeys(IDBKeyRange.upperBound(now-duplicateMs))
+      for (const key of expired) await arrivals.delete(key)
+      const stamps = reservations(await arrivals.getAll(),typeof checkpoint === 'string' ? checkpoint : 'local',
+        added,()=>false,device.fingerprint,now)
+      for (const stamp of stamps) await arrivals.add(stamp)
+    }
+    for (const entry of added) {
+      await records.add(entry)
+      if (checkpoint) continue // Received copies never create a fresh broadcast.
+      await tx.objectStore('pending').put(entry)
+      for (const url of device?.urls ?? []) {
+        await tx.objectStore('deliveries').add({url,id:entry.id,due:0,attempts:0})
+      }
+    }
+    if (Array.isArray(checkpoint)) await tx.objectStore('cursors').put(checkpoint[1], checkpoint[0])
+    await tx.done
+    return added
+  } catch (error) {
+    try { tx.abort() } catch { /* Already aborted by the storage engine. */ }
+    await tx.done.catch(()=>{})
+    throw error
   }
-  if (checkpoint) await tx.objectStore('cursors').put(checkpoint[1], checkpoint[0])
-  await tx.done
-  return added
+}
+
+export async function acceptRelay(db:ForumDB, url:string, record:unknown) {
+  if (!devices.get(db)?.urls.includes(url)) throw new Error('Unknown relay')
+  const entry = await verify(record)
+  if (!entry || entry.version !== 2) return []
+  return save(db,[entry],url)
 }
 
 export async function enqueue(db: ForumDB, events: Entry[]) {
@@ -118,6 +169,7 @@ export async function importBundle(db: ForumDB, file: Blob) {
 }
 
 export async function syncOnce(db: ForumDB, origin: string, active = () => true, retryAt = 0) {
+  if (devices.has(db)) throw new Error('This device uses direct relays')
   const info = await nodeInfo(origin)
   if (info.forum !== scope(db)) throw new Error('Different forum, reload required')
   let cursor = await db.get('cursors', info.nodeId) ?? 0
