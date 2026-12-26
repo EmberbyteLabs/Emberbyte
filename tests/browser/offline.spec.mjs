@@ -1,5 +1,18 @@
 import { test, expect, button, publish, waitCount, menu, connected } from './fixture.mjs'
 
+test('a local node still works when the device reports no internet', async ({node,page})=>{
+  const origin=await node()
+  await page.addInitScript(()=>Object.defineProperty(navigator,'onLine',{get:()=>false}))
+  await page.goto(origin)
+  await connected(page)
+  await publish(page,'本地交流','电脑与手机只连接同一个热点。')
+  await waitCount(origin,1)
+  await expect(page.locator('.pending')).toHaveCount(0)
+  await page.reload()
+  await connected(page)
+  await expect(page.getByText('电脑与手机只连接同一个热点。')).toBeVisible()
+})
+
 test('installed shell survives offline reload and delivers a queued post exactly once', async ({node,page,context,browser}) => {
   const origin = await node()
   await page.setViewportSize({width: 390, height: 844})

@@ -87,18 +87,18 @@ export function useForum() {
 
   useEffect(() => {
     if (!session || paused) return
-    const run = () => { if (!document.hidden && (session.temporary || navigator.onLine)) void sync() }
-    const offline = () => setPhase('offline')
-    if (session.temporary || navigator.onLine) void sync()
-    else offline()
+    // A phone hotspot can reach its local node even without Internet access.
+    // Let the node respond. The browser's network hint alone cannot tell us.
+    const run = () => { if (!document.hidden) void sync() }
+    void sync()
     const timer = setInterval(run, 10000)
     window.addEventListener('online', run)
-    window.addEventListener('offline', offline)
+    window.addEventListener('offline', run)
     document.addEventListener('visibilitychange', run)
     return () => {
       clearInterval(timer)
       window.removeEventListener('online', run)
-      window.removeEventListener('offline', offline)
+      window.removeEventListener('offline', run)
       document.removeEventListener('visibilitychange', run)
     }
   }, [session, paused, sync])
@@ -109,7 +109,7 @@ export function useForum() {
     setRecords(prev => merge(prev, list))
     setPending(prev => new Set([...prev, ...list.map(e => e.id)]))
     channel.current?.postMessage('updated')
-    if (session.temporary || navigator.onLine) void sync()
+    void sync()
   }
 
   async function publish(content: Content) {
