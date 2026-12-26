@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Emberbyte · 消息接力</title>
+<style>
+  :root {
+    --ink: #24252a;
+    --muted: #60615e;
+    --line: #d9d8cf;
+    --warm: #ffad53;
+    --paper: #f7f6f1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font: 16px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  header, main { width: min(1110px, 92%); margin: auto; }
+  header, .brand, .actions, .step, .device, .result { display: flex; align-items: center; gap: 12px; }
+  header { justify-content: space-between; padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .brand { font-size: 19px; font-weight: 750; letter-spacing: -.6px; }
+  .brand img { border-radius: 9px; }
+  button {
+    background: white;
+    border: 1px solid #c6c5bc;
+    border-radius: 10px;
+    padding: 10px 16px;
+    min-height: 44px;
+    color: inherit;
+    font-family: inherit;
+    line-height: 1.45;
+    font-weight: 620;
+    font-size: .93rem;
+    cursor: pointer;
+  }
+  button:hover:enabled { border-color: var(--ink); }
+  button:focus-visible { outline: 3px solid #33669a; outline-offset: 4px; }
+  button:disabled { cursor: default; color: var(--muted); background: var(--paper); border-color: transparent; }
+  button.next { background: var(--warm); border-color: #d77318; box-shadow: 0 2px 0 #ac5911; }
+  button.next:hover { background: #ffbc72; }
+  #reset { background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+  h1 { font-size: clamp(1.7rem, 4vw, 2.85rem); line-height: 1.2; margin: 40px 0 10px; letter-spacing: -.04em; }
+  p { margin: 0; }
+  #intro, footer, .empty { color: var(--muted); }
+  .step { margin: 26px 0 18px; padding: 16px 22px; color: #fff; background: var(--ink); border-radius: 13px; }
+  #progress { white-space: nowrap; color: #ffbf73; font: bold 15px ui-monospace, monospace; }
+  #hint { border-left: 1px solid #626266; padding-left: 16px; }
+  .network { display: grid; grid-template-columns: 1fr 110px 1fr 110px 1fr; align-items: stretch; }
+  article {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    gap: 18px;
+  }
+  .device { gap: 10px; }
+  .device b {
+    display: grid; place-items: center;
+    width: 36px; height: 36px; flex-shrink: 0;
+    color: var(--muted); background: #efeee9; border-radius: 10px;
+    font: bold 17px ui-monospace, monospace;
+  }
+  .has-post .device b { color: #8c3705; background: #ffe2bd; }
+  h2 { font-size: 1.03rem; line-height: 1.4; margin: 0; }
+  .records { flex: 1; display: grid; align-content: start; gap: 9px; min-height: 164px; }
+  .records p { font-size: .94rem; line-height: 1.5; padding: 11px 13px; border-radius: 9px; background: #fff1dc; }
+  .records .reply { background: #e3f3ec; }
+  .records .empty { background: transparent; border: 1px dashed var(--line); }
+  .records strong { display: block; font-size: .78rem; color: #94430e; margin-bottom: 3px; }
+  .reply strong { color: #24644a; }
+  .bridge { display: grid; place-items: center; position: relative; }
+  .bridge::before { content: ""; position: absolute; width: 100%; border-top: 2px dashed #b4b2a7; z-index: -1; }
+  .bridge button { padding: 10px; min-width: 80px; }
+  .bridge span { display: block; font: bold 14px/1.3 ui-monospace, monospace; }
+  .result { border-bottom: 1px solid var(--line); padding: 18px 0; font-size: .95rem; }
+  .result::before { content: ""; width: 9px; height: 9px; background: #c4540b; flex-shrink: 0; }
+  footer { font-size: .88rem; margin: 18px 0 40px; }
+  @media(min-width: 901px) {
+    .device { min-height: 46px; }
+  }
+  @media(max-width: 900px) {
+    .network { display: flex; flex-direction: column; }
+    .bridge { min-height: 68px; }
+    .bridge::before { width: 0; height: 100%; border: none; border-left: 2px dashed #b4b2a7; }
+    .bridge span { display: inline; margin-right: 8px; }
+    .bridge button { padding: 9px 18px; }
+    article { padding: 15px; gap: 12px; }
+    .records { min-height: auto; }
+    .records strong { display: inline; margin-right: 10px; }
+    .step { position: sticky; top: 0; z-index: 1; padding: 12px; gap: 10px; font-size: .92rem; }
+    button { scroll-margin-block: 115px 20px; }
+    #hint { padding-left: 10px; }
+    h1 { margin-top: 24px; }
+    header { gap: 4px; padding: 12px 0; }
+    .actions, .brand { gap: 5px; }
+    .actions button { padding: 6px 9px; font-size: .86rem; }
+    .brand { font-size: 17px; }
+    .brand img { width: 30px; height: 30px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="../assets/emberbyte.png" width="38" height="38" alt="">Emberbyte</div>
+  <div class="actions"><button id="reset"></button><button id="language"></button></div>
+</header>
+<main>
+  <h1 id="title"></h1>
+  <p id="intro"></p>
+  <div class="step" aria-live="polite"><span id="progress"></span><span id="hint"></span></div>
+  <section class="network">
+    <article id="A">
+      <div class="device"><b>A</b><h2></h2></div>
+      <div class="records"></div>
+      <button id="publish"></button>
+    </article>
+    <div class="bridge"><button id="AB"><span>A ⇄ B</span><small></small></button></div>
+    <article id="B">
+      <div class="device"><b>B</b><h2></h2></div>
+      <div class="records"></div>
+    </article>
+    <div class="bridge"><button id="BC"><span>B ⇄ C</span><small></small></button></div>
+    <article id="C">
+      <div class="device"><b>C</b><h2></h2></div>
+      <div class="records"></div>
+      <button id="reply"></button>
+    </article>
+  </section>
+  <p id="result" class="result" role="status"></p>
+  <footer id="privacy"></footer>
+  <noscript>请启用 JavaScript 来运行示例。 Enable JavaScript to run the demo.</noscript>
+</main>
+<script>
+  const copy = {
+    zh: {
+      title: '一条通知，三台设备',
+      intro: '换书会临时换了地点。A 和 C 从不直接连接，试着让 B 把通知带过去，再把回复带回来。',
+      devices: ['小禾的手机', '阿树的手机', '社区电脑'],
+      post: ['小禾 · 通知', '周六换书会改到一楼大厅了。'],
+      reply: ['读者 · 回复', '收到，我去二楼贴张指路牌。'],
+      empty: '还没有收到消息', publish: '发布通知', published: '通知已发布',
+      respond: '回复通知', replied: '已回复', sync: '同步', reset: '重置', language: 'English',
+      hints: [
+        '在 A 上发布通知。', '阿树经过门口，同步 A 和 B。', '阿树走进大厅，同步 B 和 C。',
+        '在 C 上回复通知。', '阿树离开前，再次同步 B 和 C。', '回到门口，同步 A 和 B。',
+        '回复已回到 A。再同步一次，看看是否会生成重复记录。', '三台设备都保存了同一段讨论，重复同步没有增加副本。'
+      ],
+      idle: '每次只连接一对设备。你可以按任意顺序同步。', done: '完成',
+      sent: 'A 发布了通知。', answered: 'C 添加了一条回复。',
+      added: count => '新增 ' + count + ' 条记录。',
+      privacy: '离线模拟 · 三台设备都在此页面中运行，没有网络或蓝牙连接。刷新页面或点击“重置”会清空所有记录。'
+    },
+    en: {
+      title: 'One notice, three devices',
+      intro: 'The book swap has moved. A and C never connect directly. Use B to carry the notice out and a reply back.',
+      devices: ['Xiaohe’s phone', 'Shu’s phone', 'Community computer'],
+      post: ['Xiaohe · Post', 'Saturday’s book swap is now in the ground-floor lobby.'],
+      reply: ['Reader · Reply', 'Got it. I’ll put up a sign upstairs.'],
+      empty: 'No messages yet', publish: 'Publish notice', published: 'Published',
+      respond: 'Reply to notice', replied: 'Replied', sync: 'Sync', reset: 'Reset', language: '简体中文',
+      hints: [
+        'Publish the notice on A.', 'Shu passes the entrance. Sync A and B.', 'Shu enters the lobby. Sync B and C.',
+        'Reply to the notice on C.', 'Before Shu leaves, sync B and C again.', 'Back at the entrance, sync A and B.',
+        'The reply reached A. Sync either pair again to check for duplicates.', 'All three devices have the full thread. Syncing again created no duplicates.'
+      ],
+      idle: 'Only one pair connects at a time. Try syncing in any order.', done: 'Done',
+      sent: 'A published the notice.', answered: 'C added a reply.',
+      added: count => count + (count === 1 ? ' new record.' : ' new records.'),
+      privacy: 'Offline simulation · All three devices run in this page without a network or Bluetooth connection. Refresh or select Reset to clear the records.'
+    }
+  }
+  const byId = id => document.getElementById(id)
+  const devices = { A: new Set(), B: new Set(), C: new Set() }
+  let language = location.hash === '#en' ? 'en' : 'zh'
+  let last = { action: 'idle' }
+
+  function sync(pair) {
+    const [left, right] = [...pair].map(id => devices[id])
+    const before = left.size + right.size
+    for (const record of left) right.add(record)
+    for (const record of right) left.add(record)
+    last = { action: 'sync', pair, count: left.size + right.size - before }
+    render()
+  }
+
+  function stage() {
+    const { A, B, C } = devices
+    if (!A.has('post')) return 0
+    if (!B.has('post')) return 1
+    if (!C.has('post')) return 2
+    if (!C.has('reply')) return 3
+    if (!B.has('reply')) return 4
+    if (!A.has('reply')) return 5
+    return last.count === 0 ? 7 : 6
+  }
+
+  function render() {
+    const text = copy[language]
+    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'
+    document.title = 'Emberbyte · ' + text.title
+    for (const id of ['title', 'intro', 'reset', 'language', 'privacy']) byId(id).textContent = text[id]
+    byId('language').lang = language === 'zh' ? 'en' : 'zh-CN'
+    const step = stage()
+    byId('progress').textContent = step === 7 ? text.done : (step + 1) + ' / 7'
+    byId('hint').textContent = text.hints[step]
+    const next = [['publish'], ['AB'], ['BC'], ['reply'], ['BC'], ['AB'], ['AB','BC'], []][step]
+    for (const id of ['AB', 'BC', 'publish', 'reply']) byId(id).classList.toggle('next', next.includes(id))
+    for (const id of ['AB', 'BC']) byId(id).querySelector('small').textContent = text.sync
+    byId('publish').disabled = devices.A.has('post')
+    byId('publish').textContent = byId('publish').disabled ? text.published : text.publish
+    byId('reply').disabled = !devices.C.has('post') || devices.C.has('reply')
+    byId('reply').textContent = devices.C.has('reply') ? text.replied : text.respond
+    Object.entries(devices).forEach(([id, records], index) => {
+      const device = byId(id)
+      device.classList.toggle('has-post', records.has('post'))
+      device.querySelector('h2').textContent = text.devices[index]
+      const box = device.querySelector('.records')
+      box.replaceChildren()
+      for (const key of records.size ? records : ['empty']) {
+        const row = document.createElement('p')
+        row.className = key
+        if (key === 'empty') row.textContent = text.empty
+        else {
+          const label = document.createElement('strong')
+          label.textContent = text[key][0]
+          row.append(label, text[key][1])
+        }
+        box.append(row)
+      }
+    })
+    byId('result').textContent = last.action === 'sync'
+      ? [...last.pair].join(' ⇄ ') + ' · ' + text.added(last.count)
+      : text[last.action]
+  }
+
+  byId('publish').onclick = () => {
+    devices.A.add('post')
+    last = { action: 'sent' }
+    render()
+  }
+  byId('reply').onclick = () => {
+    devices.C.add('reply')
+    last = { action: 'answered' }
+    render()
+  }
+  for (const id of ['AB', 'BC']) byId(id).onclick = () => sync(id)
+  byId('reset').onclick = () => {
+    for (const node of Object.values(devices)) node.clear()
+    last = { action: 'idle' }
+    render()
+  }
+  byId('language').onclick = () => {
+    language = language === 'zh' ? 'en' : 'zh'
+    render()
+  }
+  render()
+</script>
+</body>
+</html>
