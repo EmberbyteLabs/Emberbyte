@@ -49,6 +49,8 @@ npm run share
 2. Join the same Wi-Fi on your phone. Scan with the normal camera and tap the link to enter the feed. A temporary device identity is created automatically. Tap **+** to write. No internet, email or password is required.
 3. Press `Ctrl+C` on the computer to stop. Restarting generates a new code and keeps the discussions. A regular `npm start` still defaults to loopback only.
 
+All web assets come from this computer. In a simulated first visit from a mobile Chromium browser, the empty feed transferred about 120 KiB of gzip-enabled web assets, excluding posts, API responses and protocol overhead.
+
 **Use a trusted network.** The code is a temporary URL. The computer serves the web app and its dependencies. A phone does not need the desktop archive. Anyone on this subnet with the link can read, post and reshare the link. HTTP is unencrypted and cannot prevent network observers or page substitution. This separate identity lasts for a tab session. Avoid sensitive content. Keep the computer running. Guest Wi-Fi and hotspot isolation can prevent access.
 
 ## Install for longer-term use
