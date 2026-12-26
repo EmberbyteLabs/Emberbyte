@@ -1,7 +1,10 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { createServer as httpsServer } from 'node:https'
+import { appFiles } from './static.js'
 import { join } from 'node:path'
 import { connectPeers, peerOrigins } from './peers.js'
-import { createNode } from './server.js'
+import { createHandler, createNode } from './server.js'
 import { Store } from './store.js'
 
 const directory = process.env.EMBER_DATA || '.emberbyte'
@@ -18,10 +21,18 @@ if (!Number.isSafeInteger(interval) || interval < 1000 || interval > 3600000) th
 mkdirSync(directory, {recursive: true, mode: 0o700})
 const store = new Store(join(directory, 'forum.sqlite'), limit)
 const peers = connectPeers(store, origins, interval)
-const server = createNode({store, peers: peers.status})
+const cert = process.env.EMBER_TLS_CERT
+const key = process.env.EMBER_TLS_KEY
+if (Boolean(cert) !== Boolean(key)) throw new Error('Provide both EMBER_TLS_CERT and EMBER_TLS_KEY')
+const serveApp = appFiles(fileURLToPath(new URL('../../dist/', import.meta.url)))
+const options = { store, peers: peers.status, serveApp }
+const server = cert && key
+  ? httpsServer({cert: readFileSync(cert), key: readFileSync(key), requestTimeout: 15000, headersTimeout: 10000}, createHandler(options))
+  : createNode(options)
+if (!serveApp) console.log('API only. Run npm run build:web and restart to enable the web interface.')
 server.listen(port, host, () => {
   const addr = server.address()
-  if (addr && typeof addr === 'object') console.log('Emberbyte · http://' + host + ':' + addr.port)
+  if (addr && typeof addr === 'object') console.log('Emberbyte · ' + (cert ? 'https' : 'http') + '://' + host + ':' + addr.port)
 })
 function shutdown() {
   const drained = peers.stop()
