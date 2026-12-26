@@ -27,6 +27,13 @@ export function remember(proof:Envelope) {
   try { localStorage.setItem(key,JSON.stringify(history().map(r=>r.proof))) } catch { /* memory only */ }
   window.dispatchEvent(new Event(changes))
 }
+// Carry only the latest verified announcement that peers may not already
+// have in the application files. Expired entries stay in the local timeline.
+export function forNeighbor() {
+  const newest=history()[0]
+  if (!newest || bundled.some(proof=>proof.id===newest.proof.id) || newest.expires<=Date.now()/1000) return
+  return newest.proof
+}
 export function watch(callback:()=>void) {
   const reload = (event:StorageEvent)=>{
     if (event.key===key) { restore(); callback() }

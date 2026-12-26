@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
@@ -65,6 +66,44 @@ test('A to B to C forwards only missing signed records and stays live in both di
   pair(t,a,b)
   await until(()=>c.db.has(later.id))
   assert.equal(a.frames.filter(([kind])=>kind==='item').length,39)
+})
+
+test('a peer carries one authenticated release separately from posts, without trusting altered or stale proofs',async t=>{
+  const proof=JSON.parse(readFileSync('web/release-history.json','utf8')).at(-1)
+  const now=proof.created_at*1000
+  t.mock.timers.enable({apis:['Date'],now})
+  const received=[]
+  const hello=[]
+  function make(){
+    const link=new Mesh({
+      send:text=>hello.push(JSON.parse(text)),store:()=>assert.fail('queued as a post'),
+      announcement:value=>received.push(value),failed:()=>assert.fail('unexpected disconnect'),
+      status:()=>{}
+    })
+    t.after(()=>link.close())
+    return link
+  }
+  const source=make()
+  source.start(proof)
+  assert.deepEqual(hello[0],['hello',PUBLIC,proof])
+  const receiver=make()
+  receiver.start()
+  assert.deepEqual(hello[1],['hello',PUBLIC])
+  receiver.receive(JSON.stringify(hello[0]))
+  await until(()=>received.length===1)
+  assert.deepEqual(received,[proof])
+  for(const forged of [{...proof,content:proof.content+' '},{...proof,pubkey:'a'.repeat(64)},null]) {
+    const peer=make()
+    peer.start()
+    peer.receive(JSON.stringify(['hello',PUBLIC,forged]))
+  }
+  await delay(35)
+  t.mock.timers.setTime(JSON.parse(proof.content).expires*1000)
+  const late=make()
+  late.start()
+  late.receive(JSON.stringify(hello[0]))
+  await delay(35)
+  assert.deepEqual(received,[proof])
 })
 
 test('one temporarily busy neighbor can retry the same page without a second signature',async t=>{

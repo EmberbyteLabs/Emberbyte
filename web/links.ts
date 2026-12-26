@@ -81,6 +81,12 @@ function visible(forum:Forum) {
 // Closing the pairing sheet lets people read, compose and add another neighbor.
 export function useLinks(forum:Forum) {
   const active=useRef(new Map<number,Link>())
+  const journal=useRef<typeof import('./journal-cache')|undefined>(undefined)
+  useEffect(()=>{
+    if (forum.forumId===PUBLIC && !forum.temporary && forum.who) {
+      void import('./journal-cache').then(api=>{journal.current=api}).catch(()=>{})
+    }
+  },[forum.forumId,forum.temporary,forum.who])
   const current=useRef(forum)
   const next=useRef(0)
   const [items,setItems]=useState<Status[]>([])
@@ -113,6 +119,7 @@ export function useLinks(forum:Forum) {
     const leave=()=>stop(id)
     const mesh=new Mesh({
       send:pipe.send, failed:leave,
+      announcement:proof=>void import('./journal-cache').then(api=>api.remember(proof)).catch(()=>{}),
       store:record=>current.current.receive(new Blob([exportBundle([record])])),
       status:(sent,received)=>{
         const link=active.current.get(id)
@@ -124,7 +131,7 @@ export function useLinks(forum:Forum) {
     active.current.set(id,{pipe,mesh,state:{id,transport:pipe.transport,sent:0,received:0,ready:false}})
     pipe.listen(text=>mesh.receive(text),leave)
     mesh.update(visible(current.current))
-    mesh.start()
+    mesh.start(journal.current?.forNeighbor())
     refresh()
     return active.current.has(id)
   },[refresh,stop])

@@ -1,4 +1,5 @@
 import { idPattern, verify, type Entry } from './events.js'
+import type { Envelope } from './envelope.js'
 import { PUBLIC } from './forum.js'
 import { Limited } from './limits.js'
 
@@ -12,6 +13,7 @@ export interface MeshCallbacks {
   store:(record:Entry)=>Promise<number>
   status:(sent:number,received:number)=>void
   failed:()=>void
+  announcement?:(proof:Envelope)=>void
 }
 
 // The transport is reliable and ordered. There is at most one unacknowledged
@@ -40,10 +42,10 @@ export class Mesh {
 
   constructor(private callbacks:MeshCallbacks) {}
 
-  start() {
+  start(announcement?:Envelope) {
     if (this.running || this.stopped) return
     this.running=true
-    this.write('hello',PUBLIC)
+    this.write('hello',PUBLIC,announcement)
     this.deadline()
   }
 
@@ -81,10 +83,10 @@ export class Mesh {
     }).catch(()=>this.fail()).finally(()=>{this.reading--})
   }
 
-  private write(kind:string, data:unknown) {
+  private write(kind:string, data:unknown, announcement?:Envelope) {
     if (this.stopped) return
     try {
-      const text=JSON.stringify([kind,data])
+      const text=JSON.stringify(announcement ? [kind,data,announcement] : [kind,data])
       if (utf8.encode(text).length>maxFrame) throw new Error()
       this.callbacks.send(text)
     } catch { this.fail() }
@@ -137,10 +139,20 @@ export class Mesh {
   }
 
   private async read(frame:unknown) {
-    if (!Array.isArray(frame) || frame.length!==2) throw new Error('Invalid frame')
+    if (!Array.isArray(frame) || (frame.length!==2 && !(frame.length===3 && frame[0]==='hello'))) {
+      throw new Error('Invalid frame')
+    }
     const [kind,data]=frame
     if (!this.ready) {
       if (kind!=='hello' || data!==PUBLIC) throw new Error('Unknown forum')
+      // Only an initial hello can carry one live proof. Keep it out of the
+      // post queue and updater. A bad optional proof cannot block discussion.
+      if (frame.length===3 && this.callbacks.announcement && JSON.stringify(frame[2]).length<=2048) {
+        const {inspectRelease}=await import('./release.js')
+        const release=inspectRelease(frame[2])
+        if (this.stopped) return
+        if (release) this.callbacks.announcement(release.proof)
+      }
       this.ready=true
       this.callbacks.status(0,0)
       this.pump()
