@@ -1,0 +1,32 @@
+import { test, expect, publish, button, waitCount } from './fixture.mjs'
+
+test('a relay carries a discussion while the original server is off, then delivers the reply back', async ({node,page,context}) => {
+  const a = await node()
+  const b = await node([a])
+  await page.goto(a)
+  await expect(page.getByText('已连接',{exact:true})).toBeVisible()
+  await publish(page,'换书会换地点了','请到一楼。')
+  const link = new URL(page.url())
+  await waitCount(b,1)
+  const restart = await node.disconnect(a)
+  const c = await node([b])
+  await waitCount(c,1)
+  const other = await context.newPage()
+  await other.goto(c + '/' + link.hash)
+  await expect(other.getByText('请到一楼。')).toBeVisible()
+  await other.getByLabel('回复内容').fill('新地点已收到。')
+  await button(other,'发送回复').click()
+  await waitCount(b,2)
+  await restart()
+  await waitCount(a,2)
+  await page.reload()
+  await expect(page.getByText('新地点已收到。')).toBeVisible()
+  const snapshot = async origin => {
+    const page = await (await fetch(origin + '/api/v1/events')).json()
+    return page.events.map(event => event.id).sort()
+  }
+  const ids = await snapshot(a)
+  expect(ids).toHaveLength(2)
+  expect(await snapshot(b)).toEqual(ids)
+  expect(await snapshot(c)).toEqual(ids)
+})
