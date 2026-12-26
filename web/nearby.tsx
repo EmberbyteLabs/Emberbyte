@@ -3,7 +3,8 @@ import { Check, FileDown, Link2, QrCode, Radio, RefreshCw, ShieldAlert } from 'l
 import { ReadCode, PairCode } from './qr'
 import { LivePair } from './live'
 import type { Links } from './links'
-import { exportRecords } from './panels'
+import type { RadioState } from './bluetooth'
+import { BluetoothControl, exportRecords } from './panels'
 import { Pair, type PairProgress } from './pair'
 import { exportBundle } from './local'
 import { CopyButton, Sheet, useText } from './ui'
@@ -12,7 +13,7 @@ import './nearby.css'
 
 type Stage = 'live' | 'start' | 'incoming' | 'offer' | 'answer' | 'reply' | 'preparing' | 'connecting' | 'large' | PairProgress
 
-export function NearbyPanel({forum,close,scan,links}: {forum: Forum; close:()=>void;scan?:()=>void;links:Links}) {
+export function NearbyPanel({forum,close,scan,links,bluetooth}: {bluetooth:RadioState;forum: Forum; close:()=>void;scan?:()=>void;links:Links}) {
   const t = useText()
   const [stage, setStage] = useState<Stage>('start')
   const [signal, setSignal] = useState('')
@@ -62,15 +63,16 @@ export function NearbyPanel({forum,close,scan,links}: {forum: Forum; close:()=>v
     <div className="stack pairing">
       {stage==='live' && <LivePair links={links} close={close} back={reset}/>}
       {stage === 'start' && <>
+        {bluetooth && <BluetoothControl radio={bluetooth}/>}
         {!!links.items.length && <div className="info-box">
           <h3>{t('附近设备','Nearby devices')}</h3>
           {links.items.map(item=><div className="hrow" key={item.id}>
             <strong>{item.transport} · {item.id}</strong>
             <span>{item.ready ? t('已发 '+item.sent+' · 新收 '+item.received,'Sent '+item.sent+' · Added '+item.received) : t('连接中','Connecting')}</span>
-            <button className="minor right" onClick={()=>links.stop(item.id)}>{t('断开','Disconnect')}</button>
+            <button className="minor right" onClick={()=>{if(item.transport==='BLE' && bluetooth?.enabled) bluetooth.toggle(); links.stop(item.id)}}>{t('断开','Disconnect')}</button>
           </div>)}
           <p className="muted">{t('关闭面板后继续交换。离开页面或锁屏可能断开。暂停中继不影响主动直连。','Exchange continues after closing this panel. Leaving or locking may disconnect. Pausing relay sync leaves active links open.')}</p>
-          <button className="secondary" onClick={()=>links.stop()}>{t('全部断开','Disconnect all')}</button>
+          <button className="secondary" onClick={()=>{if(bluetooth?.enabled) bluetooth.toggle();links.stop()}}>{t('全部断开','Disconnect all')}</button>
         </div>}
         {scan && !forum.temporary && <div className="hrow">
           <button className="secondary" onClick={scan}><QrCode/>{t('扫码收帖','Scan a post')}</button>

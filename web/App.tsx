@@ -10,6 +10,7 @@ import logo from '../assets/emberbyte.png'
 import { publicSite } from './mode'
 import { useSoftware } from './software'
 import { useOffline } from './offline'
+import { useBluetooth } from './bluetooth'
 import { useRefresh } from './refresh'
 import { useLinks } from './links'
 import { useForum, usePreference } from './useForum'
@@ -56,7 +57,8 @@ export function App({forumId}: {forumId: ForumId}) {
     open(undefined)
   }
   const ready = !!forum.who
-  const refresh=useRefresh(forum,links,t,ready && !panel && !detail && !searching)
+  const bluetooth=useBluetooth(links,t,ready && forumId===PUBLIC)
+  const refresh=useRefresh(forum,links,t,ready && !panel && !detail && !searching,bluetooth?.refresh)
   const more=useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const takeCard=()=>{
@@ -292,8 +294,8 @@ export function App({forumId}: {forumId: ForumId}) {
     </Suspense>}
     {panel === 'archive' && <Archive owner={forum.info?.shareKey} close={close}/>}
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
-    {panel === 'node' && <NodePanel forum={forum} close={close} nearby={() => open('nearby')}/>}
-    {panel === 'nearby' && <NearbyPanel forum={forum} links={links} close={close} scan={shared?()=>{setIncoming(undefined);open('card')}:undefined}/>}
+    {panel === 'node' && <NodePanel forum={forum} bluetooth={bluetooth} close={close} nearby={() => open('nearby')}/>}
+    {panel === 'nearby' && <NearbyPanel forum={forum} links={links} bluetooth={bluetooth} close={close} scan={shared?()=>{setIncoming(undefined);open('card')}:undefined}/>}
     {panel === 'card' && <ReceiveCard forum={forum} initial={incoming} close={close}/>}
     {panel === 'about' && <AboutPanel software={software} offline={offline} close={close}/>}
     {panel === 'invite' && <SharePanel forum={forum} close={close} nearby={shared && !forum.temporary ? ()=>open('nearby'):undefined}/>}

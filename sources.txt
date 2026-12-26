@@ -69,6 +69,7 @@ public/maskable-512.png
 scripts/announce.mjs
 scripts/archive.mjs
 scripts/build-device.mjs
+scripts/build-mobile.mjs
 scripts/build-source.mjs
 scripts/build-transport.mjs
 scripts/build-worker.mjs
@@ -76,6 +77,7 @@ scripts/devlog.mjs
 scripts/package.mjs
 scripts/release.mjs
 scripts/runtime.mjs
+shared/ble.ts
 shared/card.ts
 shared/download.ts
 shared/envelope.ts
@@ -91,6 +93,7 @@ shared/relays.ts
 shared/release.ts
 shared/threads.ts
 sources.txt
+tests/ble.test.mjs
 tests/browser/archive.spec.mjs
 tests/browser/card.spec.mjs
 tests/browser/commons.spec.mjs
@@ -100,6 +103,7 @@ tests/browser/forum.spec.mjs
 tests/browser/journal.spec.mjs
 tests/browser/limits.spec.mjs
 tests/browser/live.spec.mjs
+tests/browser/mobile.spec.mjs
 tests/browser/nearby.spec.mjs
 tests/browser/offline.spec.mjs
 tests/browser/refresh.spec.mjs
@@ -136,7 +140,9 @@ tsconfig.node.json
 tsconfig.web.json
 vite.config.mjs
 web/App.tsx
+web/README.md
 web/archive.tsx
+web/bluetooth.ts
 web/card.tsx
 web/compose.tsx
 web/device-queue.ts
@@ -151,6 +157,7 @@ web/live.tsx
 web/local.ts
 web/main.tsx
 web/mode.ts
+web/native.ts
 web/nearby.css
 web/nearby.tsx
 web/offline.ts

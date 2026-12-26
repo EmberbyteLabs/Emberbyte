@@ -9,6 +9,8 @@ import { validAlias, type Entry } from '../shared/events.js'
 import { Software, type useSoftware } from './software'
 import type { Offline } from './offline'
 import { device, publicSite } from './mode'
+import { saveNative } from './native'
+import type { RadioState } from './bluetooth'
 import { SendCard } from './card'
 import { exportBundle } from './local'
 import type { Forum } from './useForum'
@@ -60,16 +62,36 @@ export function IdentityPanel({forum,close}:{forum:Forum;close:()=>void}) {
 
 export function exportRecords(records: Entry[] | Uint8Array<ArrayBuffer>) {
   const payload = Array.isArray(records) ? exportBundle(records) : records
+  const name='emberbyte-'+new Date().toISOString().slice(0,10)+'.json'
+  if (device?.native && saveNative(name,typeof payload==='string'?new TextEncoder().encode(payload):payload)) return
   const blob = new Blob([payload],{type:'application/json'})
   const url=URL.createObjectURL(blob)
   const link=document.createElement('a')
   link.href=url
-  link.download='emberbyte-'+new Date().toISOString().slice(0,10)+'.json'
+  link.download=name
   link.click()
   setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
 
-export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearby:()=>void}) {
+export function BluetoothControl({radio}:{radio:NonNullable<RadioState>}) {
+  const t=useText()
+  const problem=radio.state==='denied'||radio.state==='unavailable'
+  return <div className="info-box">
+    <div className="hrow">
+      <strong>{t('附近自动同步','Nearby sync')}</strong>
+      <button role="switch" className="auto-switch right" aria-label={t('附近自动同步','Nearby sync')}
+        aria-checked={radio.enabled} onClick={radio.toggle}><span/></button>
+    </div>
+    <p className="muted" role="status">{!radio.enabled ? t('在应用打开时，用蓝牙收发公开帖子。','Exchange public posts over Bluetooth with the app open.')
+      : radio.state==='denied' ? t('请在系统设置中允许蓝牙或附近设备。','Allow Bluetooth or Nearby devices in system settings.')
+      : radio.state==='unavailable' ? t('蓝牙暂不可用，请检查蓝牙开关。','Bluetooth unavailable. Check the system switch.')
+      : radio.state==='linked' ? t('正在和附近设备同步','Syncing with a nearby device')
+      : t('正在寻找附近设备','Looking for nearby devices')}</p>
+    {problem && <button className="secondary" onClick={radio.retry}>{t('重试蓝牙','Retry Bluetooth')}</button>}
+  </div>
+}
+
+export function NodePanel({forum,close,nearby,bluetooth}:{forum:Forum;close:()=>void;nearby:()=>void;bluetooth:RadioState}) {
   const t=useText()
   const file=useRef<HTMLInputElement>(null)
   const [message,setMessage]=useState('')
@@ -108,6 +130,7 @@ export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearb
         {(forum.forumId !== PUBLIC || !!forum.info?.peers.configured) &&
           <p>{t('已连接的远端节点','Connected peers')} {forum.info ? forum.info.peers.online+' / '+forum.info.peers.configured : '—'}</p>}
       </div>
+      {bluetooth && <BluetoothControl radio={bluetooth}/>}
       {!forum.nearbyOnly && <div className="hrow">
         <button className="secondary" onClick={()=>forum.setPaused(!forum.paused)}>
           {forum.paused?t('恢复同步','Resume sync'):t('暂停同步','Pause sync')}</button>
@@ -165,7 +188,7 @@ export function SharePanel({forum,postId,close,nearby}:{forum:Forum;postId?:stri
     } catch { setBlocked(true) }
     finally { setBusy(false) }
   }
-  const start = permanent ? device?.base.href ?? publicSite : invitation(state?.invite) ?? invitation(location.origin)
+  const start = permanent ? (device?.native ? publicSite : device?.base.href ?? publicSite) : invitation(state?.invite) ?? invitation(location.origin)
   const lan = !device && start?.startsWith('http:')
   const link = start ? start + (postId ? '#/post/'+postId : '') : undefined
   const [failed,setFailed]=useState(false)
@@ -175,6 +198,7 @@ export function SharePanel({forum,postId,close,nearby}:{forum:Forum;postId?:stri
     const button = document.createElement('a')
     button.href = image.toDataURL('image/png')
     button.download = postId ? 'Emberbyte-post.png' : 'Emberbyte-join.png'
+    if (device?.native && saveNative(button.download,Uint8Array.from(atob(button.href.split(',')[1]!),c=>c.charCodeAt(0)))) return
     button.click()
   }
   const [card,setCard]=useState(false)
@@ -258,6 +282,7 @@ export function AboutPanel({close,offline,software}:{close:()=>void;offline:Offl
       <p>{t('浏览器用本地密钥签名，读者和节点独立验签。签名无法证明内容属实，也不保证匿名。请只在可信站点使用。','Browsers sign locally. Readers and nodes verify independently. A signature guarantees neither truth nor anonymity. Use only trusted sites.')}</p>
       <h3><CircleHelp/>{t('热度怎么算？','How does ranking work?')}</h3>
       <p>{t('按独立点赞者和回复者数量加权，随时间衰减。自己给自己的帖子点赞和反复回复不增加热度。每台设备根据已有记录排序。','Each device ranks the records it holds. Distinct likes and repliers add weight that decays over time. Repeat replies and self-votes add no extra weight.')}</p>
+      {!device?.native && <>
       <h3><ArrowDownToLine/>{t('添加到主屏幕','Add to Home Screen')}</h3>
       <p>{t('用 HTTPS 打开，等下方提示离线可用后再断网。iPhone 在 Safari 分享菜单中选“添加到主屏幕”，Android 在 Chrome 菜单中选“安装应用”或“添加到主屏幕”。','Open over HTTPS and wait for offline readiness. In Safari on iPhone, choose Share → Add to Home Screen. In Chrome on Android, choose Install app or Add to Home screen from the menu.')}</p>
       <p role="status">{offline.available ? t('已可离线打开','Ready to open offline')
@@ -268,9 +293,11 @@ export function AboutPanel({close,offline,software}:{close:()=>void;offline:Offl
         : offline.requested ? <p>{t('浏览器未授予持久存储。请定期导出重要讨论。','The browser declined persistent storage. Export important discussions regularly.')}</p>
         : offline.protect && offline.available && <button className="secondary" onClick={offline.protect}>{t('请求浏览器保留本机数据','Request persistent storage')}</button>}
       {offline.prompt && <button className="primary" onClick={offline.prompt}><ArrowDownToLine/>{t('安装应用','Install app')}</button>}
+      </>}
       <hr/>
       <h3>Emberbyte · AGPL-3.0-only</h3>
       <p>{t('© 2026 EmberbyteLabs。按 GNU AGPL 第 3 版提供，不附带担保。可从在线节点下载对应源码。','© 2026 EmberbyteLabs. Provided under GNU AGPL v3 only, without warranty. Source is available from this node when online.')}</p>
+      {device?.native ? <a href="https://github.com/EmberbyteLabs/Emberbyte" target="_blank" rel="noreferrer">{t('查看应用和协议源码 ↗','Application and protocol source ↗')}</a> : <>
       <a href="./emberbyte-source.zip" download>{t('下载此节点的源码（ZIP）','Download this node’s source (ZIP)')}</a>
       <details className="developer-files">
         <summary>{t('通信协议与二次开发','Protocol and developer tools')}</summary>
@@ -285,6 +312,7 @@ export function AboutPanel({close,offline,software}:{close:()=>void;offline:Offl
         <a href="./THIRD_PARTY.md" target="_blank" rel="noreferrer">{t('第三方声明','Third-party notices')}</a>
         <a href="https://github.com/EmberbyteLabs/Emberbyte" target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
+      </>}
     </div>
   </Sheet>
 }

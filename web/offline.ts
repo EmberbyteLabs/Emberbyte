@@ -1,3 +1,4 @@
+import { device } from './mode'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 type InstallEvent = Event & { prompt(): Promise<unknown> }
@@ -33,6 +34,7 @@ export function useOffline() {
     setBusy(false)
   },[])
   useEffect(() => {
+    if (device?.native) {setAvailable(true); return}
     if (navigator.storage?.persisted) void navigator.storage.persisted().then(setDurable).catch(()=>{})
     const offer = (event: Event) => {
       event.preventDefault()

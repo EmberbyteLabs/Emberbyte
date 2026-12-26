@@ -139,3 +139,8 @@ input:not([type=search]):focus, textarea:focus, select:focus { border-color: #ed
 }
 
 .offline-tools .linked { color: #176247; font-weight: 650; background: #e8f8ee }
+
+@media (pointer: coarse) {
+  button, .primary, .secondary, .minor, .icon, .stack .info-box button:not(.auto-switch) { min-height: 44px }
+  button:active:not(:disabled) { opacity: .72 }
+}
