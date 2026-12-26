@@ -7,7 +7,7 @@
 <p align="center"><strong>Emberbyte</strong> · A forum anyone can host</p>
 
 <p align="center">
-  <a href="README.md">中文</a> · <a href="https://github.com/EmberbyteLabs/Emberbyte/releases/latest">Download</a> · <a href="#scan-to-join">Scan to join</a> · <a href="#quick-start">Install</a> · <a href="docs/node.en.md">Host a node</a>
+  <a href="README.md">中文</a> · <a href="https://github.com/EmberbyteLabs/Emberbyte/releases/latest">Download</a> · <a href="#scan-to-join">Scan to join</a> · <a href="#quick-start">Install</a> · <a href="docs/node.en.md">Host a node</a> · <a href="protocol/README.en.md">Develop</a>
 </p>
 
 Someone writes about an injustice they experienced. Others reply with eyewitness accounts, questions and corrections. Removing one post can erase the whole conversation.
@@ -151,6 +151,8 @@ Each signing identity can submit up to **3 posts, 10 replies and 30 reactions** 
 A node can refuse, hide or delete its own copies. Records already shared cannot be recalled across the network. The software cannot guarantee anonymity, delivery or permanent storage. Keep private information out of posts. This preview does not automatically bypass network blocks or provide comprehensive abuse controls for public deployment.
 
 ## Develop and test
+
+Start with the [developer guide](protocol/README.en.md) to build an independent client. Run `node protocol/client.mjs` for offline signature checks. Use `npm run test:protocol` to test delivery between two disposable nodes and a loopback relay.
 
 The app uses React, TypeScript, Vite, IndexedDB and a service worker. The node uses SQLite built into Node.js. Signing and merge logic live in [shared](shared). The node loads web assets at startup, so rebuild and restart after editing the app.
 

@@ -7,7 +7,7 @@
 <p align="center"><strong>Emberbyte</strong> · 社区共建的去中心化论坛</p>
 
 <p align="center">
-  <a href="README.en.md">English</a> · <a href="https://github.com/EmberbyteLabs/Emberbyte/releases/latest">下载运行包</a> · <a href="#扫码加入">扫码加入</a> · <a href="#快速安装">安装</a> · <a href="docs/node.zh.md">自建节点</a>
+  <a href="README.en.md">English</a> · <a href="https://github.com/EmberbyteLabs/Emberbyte/releases/latest">下载运行包</a> · <a href="#扫码加入">扫码加入</a> · <a href="#快速安装">安装</a> · <a href="docs/node.zh.md">自建节点</a> · <a href="protocol/README.md">二次开发</a>
 </p>
 
 有人发帖讲述遭遇的不公，其他人补充证言、提出质疑或纠正事实。一次删帖，就可能让整段讨论消失。
@@ -151,6 +151,8 @@ EMBER_NETWORK=local PORT=4175 EMBER_DATA=.emberbyte/c EMBER_PEERS=http://127.0.0
 不同节点可以拒绝接收、隐藏或删除本地副本。已传出去的记录无法全网撤回。软件不保证匿名、送达或永久保存。请勿发布私人信息。当前没有自动绕过封锁的功能，也没有公共互联网部署所需的完整防滥用能力。
 
 ## 开发与验证
+
+要编写自己的客户端，请从[开发者入口](protocol/README.md)开始。运行 `node protocol/client.mjs` 即可离线核对签名样例。`npm run test:protocol` 在两台临时节点和本机中继之间测试收发。
 
 前端使用 React、TypeScript、Vite、IndexedDB 和 Service Worker。节点使用 Node.js 内置 SQLite。签名和合并逻辑放在 [shared](shared)。节点只提供启动时读取的构建产物，改动网页后请重新构建并重启。
 

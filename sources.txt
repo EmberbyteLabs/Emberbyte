@@ -43,6 +43,11 @@ node/unpack.ts
 package-lock.json
 package.json
 playwright.config.mjs
+protocol/README.en.md
+protocol/README.md
+protocol/client.mjs
+protocol/vectors.json
+protocol/verify.py
 public/app.webmanifest
 public/apple-touch-icon.png
 public/icon-192.png
@@ -87,6 +92,7 @@ tests/limits.test.mjs
 tests/local.test.mjs
 tests/node.test.mjs
 tests/peers.test.mjs
+tests/protocol.test.mjs
 tests/relay.mjs
 tests/relays.test.mjs
 tests/release.test.mjs
