@@ -225,6 +225,7 @@ These POSTs belong only to the local desktop page. Keep them off public manageme
 
 | Path | Action |
 | --- | --- |
+| `/api/v1/archive?after=0` | Since 0.5.0 the local owner of a public node can preview v1 records from the same data directory. No request body. `after` takes 1–15 decimal digits and defaults to 0. Returns `{cursor,more,events}` with up to 24 records. Use the returned cursor for the next page. A missing archive returns an empty page. Decryption or verification failures return 409. Keep cursors and records private. Never forward them automatically. |
 | `/api/v1/sharing/start`, `/api/v1/sharing/stop` | Start or stop invited LAN access. Return the local capability and optional invitation |
 | `/api/v1/release/{sha256}.zip` | Fetch the current signed release from the official source if missing and return the ZIP on success |
 | `/api/v1/updates/enable`, `/api/v1/updates/disable` | Persist the automatic installation preference for this data directory. Return `enabled`, `phase`, `version` and optional `failed` |

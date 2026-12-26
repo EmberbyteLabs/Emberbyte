@@ -225,6 +225,7 @@
 
 | 路径 | 作用 |
 | --- | --- |
+| `/api/v1/archive?after=0` | 0.5.0 起，公共节点的本机机主可只读预览同一数据目录中的旧版 v1 记录。无需请求正文。`after` 为 1–15 位十进制数字，省略时为 0。返回 `{cursor,more,events}`，每页最多 24 条，下一页使用本次游标。旧库不存在时返回空页，解密或验签失败返回 409。游标和记录仅限本地存档，禁止自动转发。 |
 | `/api/v1/sharing/start`、`/api/v1/sharing/stop` | 开启或关闭局域网入口，返回本机控制密钥和可选邀请 |
 | `/api/v1/release/{sha256}.zip` | 缺少时尝试从正式渠道取得当前签名包，成功后返回 ZIP |
 | `/api/v1/updates/enable`、`/api/v1/updates/disable` | 保存该数据目录的自动安装选择，返回 `enabled`、`phase`、`version` 和可选 `failed` |

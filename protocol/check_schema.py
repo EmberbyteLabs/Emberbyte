@@ -38,6 +38,15 @@ if __name__ == "__main__":
 
     contract("PostBatch").validate({"events": records})
     reject(contract("PostBatch"), {"events": records * 7})
+    # Shapes only. Changing the version invalidates the original signatures.
+    private = [dict(item, version=1) for item in records]
+    archive = contract("ArchivePage")
+    page = {"events": private, "cursor": len(private), "more": False}
+    archive.validate(page)
+    archive.validate({"events": [], "cursor": 0, "more": False})
+    reject(archive, dict(page, events=records))
+    reject(archive, dict(page, events=private * 7))
+    reject(contract("PostBatch"), {"events": private})
     contract("Bundle").validate({"format": "emberbyte-public-v1", "events": records})
     contract("RecordEnvelope").validate(vectors["envelope"])
     proof = vectors["demoRelease"]["proof"]
