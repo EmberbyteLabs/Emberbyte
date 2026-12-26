@@ -9,6 +9,7 @@
 | 写自己的阅读器或发帖应用 | [通信协议第 1–3 节](spec.md) · [OpenAPI 3.1](openapi.json) · [JSON Schema](event.schema.json) |
 | 运行兼容节点或中继 | [消息时序图](../figures/forum-sync.md) · [节点复制和中继](spec.md#4-节点复制和开放中继) · [本机中继实现](../tests/relay.mjs) |
 | 做离线交换、手机客户端或新排序 | [合并与排序](spec.md#5-合并讨论与热度) · [文件、二维码和 WebRTC](spec.md#6-扫码文件与附近直连) |
+| 实现附近同步与蓝牙 | [按需同步](spec.md#附近同步-v1) · [蓝牙分包](spec.md#手机蓝牙传输-v1) · [iPhone](../apple/) · [Android](../android/) · [Web](../web/) |
 | 独立分发定制版 | [软件更新链路](spec.md#7-软件公告下载与安装) · [兼容性与扩展](spec.md#8-兼容性与扩展) |
 
 在 0.3.0 起的完整节点，打开「关于 Emberbyte → 通信协议与二次开发」可直接下载 `/openapi.json` 和 `/event.schema.json`。同页的源码 ZIP 含协议、工具和完整实现。首次使用前请确认来源可信。

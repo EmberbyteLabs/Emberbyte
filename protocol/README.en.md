@@ -9,6 +9,7 @@ Build your own reader, implement a node or check signatures offline. The default
 | Build a reader or writer | [Protocol sections 1–3](spec.en.md) · [OpenAPI 3.1](openapi.json) · [JSON Schema](event.schema.json) |
 | Implement a node or relay | [Sequence diagram](../figures/forum-sync-en.md) · [Peer replication and relays](spec.en.md#4-peer-replication-and-open-relays) · [Loopback relay](../tests/relay.mjs) |
 | Add offline exchange, a mobile client or alternative ranking | [Merge and rank](spec.en.md#5-thread-merge-and-ranking) · [QR, files and WebRTC](spec.en.md#6-qr-entry-files-and-nearby-exchange) |
+| Implement nearby sync and Bluetooth | [Reconciliation](spec.en.md#nearby-sync-v1) · [BLE packets](spec.en.md#mobile-bluetooth-transport-v1) · [iPhone](../apple/) · [Android](../android/) · [Web](../web/) |
 | Distribute a custom build | [Software updates](spec.en.md#7-software-announcements-downloads-and-installation) · [Evolution](spec.en.md#8-compatibility-and-extensions) |
 
 On a full node starting with 0.3.0, open **About Emberbyte → Protocol and developer tools** for `/openapi.json` and `/event.schema.json`. The same panel offers the protocol, tools and full implementation in the source ZIP. Check the origin before use.
