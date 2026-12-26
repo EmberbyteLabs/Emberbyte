@@ -70,7 +70,7 @@ export function Discussion({ thread, detail, ...actions }: Actions & { thread: T
       : <a className="post-link" href={link}><h2 dir="auto">{post.title}</h2>
         <p dir="auto" className="body-text">{post.body}</p></a>}
     <div className="post-actions">
-      <button className="minor like" onClick={vote} aria-pressed={liked} disabled={sending}
+      <button className="minor like" onClick={vote} aria-pressed={liked} disabled={sending || forum.phase==='expired'}
         aria-label={liked ? t('取消点赞','Unlike') : t('点赞','Like')}><Heart/>{likes.size}</button>
       {detail
         ? <span className="minor"><MessageCircle/>{replies.length}</span>

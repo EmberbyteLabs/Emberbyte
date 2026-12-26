@@ -40,9 +40,10 @@ export function Composer({forum, initial, close, posted}: {
         aria-label={t('正文','Body')} placeholder={t('写下你的见闻、问题或想法…','Share a story, a question, or an idea…')}/>
       <div className="counter">{body.length} / 6000</div>
       <p className="notice"><Globe2/>{t('这是公开帖子，联网同步后其他节点可以保留副本。请勿填写隐私信息。','This post is public. Other nodes can keep copies after sync. Avoid private information.')}</p>
+      {forum.phase==='expired' && <p role="alert">{t('邀请码已失效，请复制草稿后重新扫码。','Invitation expired. Copy your draft and scan again.')}</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions"><button type="button" className="secondary" onClick={cancel}>{t('取消','Cancel')}</button>
-        <button className="primary" disabled={!title.trim() || !body.trim() || busy}><Send/>
+        <button className="primary" disabled={forum.phase==='expired' || !title.trim() || !body.trim() || busy}><Send/>
           {forum.phase==='online' ? t('发布','Publish') : t('保存待同步','Queue post')}</button>
       </div>
     </form>
@@ -69,7 +70,7 @@ export function ReplyForm({forum,target}: {forum:Forum;target:string}) {
       placeholder={t('写下公开回复…','Write a public reply…')} aria-label={t('回复内容','Reply text')}/>
     <div className="actions">
       {error && <span role="alert">{error}</span>}
-      <button className="primary" disabled={busy || !value.trim()}><Send/>
+      <button className="primary" disabled={forum.phase==='expired' || busy || !value.trim()}><Send/>
         {forum.phase==='online' ? t('发送回复','Send reply') : t('保存待同步','Queue reply')}</button>
     </div>
   </form>

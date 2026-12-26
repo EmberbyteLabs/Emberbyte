@@ -11,6 +11,7 @@ import { Avatar, CopyButton, Sheet, useText, type Text } from './ui'
 
 export function statusName(phase: Forum['phase'], t:Text) {
   return ({
+    expired:t('邀请码已失效，请重新扫码','Invitation expired. Scan again.'),
     limited:t('发送限速中','Rate limited'), online:t('已连接','Online'), offline:t('离线','Offline'), loading:t('连接中','Connecting'),
     paused:t('已暂停','Paused'), error:t('存储不可用','Storage unavailable'), full:t('节点已满','Node full')
   })[phase]
@@ -154,7 +155,9 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
   }
   return <Sheet title={postId?t('分享讨论','Share thread'):t('扫码加入论坛','Join by camera')} close={close}>
     <div className="stack">
-      {unreachable ? <p role="alert">{t('本机节点未连接，请启动后重试。','Start the local node and try again.')}</p>
+      {forum.temporary && (forum.phase==='expired' || forum.phase==='offline') ?
+        <p role="alert">{t('请连接原来的 Wi-Fi，重新扫描电脑上的二维码。','Join the original Wi-Fi and scan the current code on the computer.')}</p>
+      : unreachable ? <p role="alert">{t('本机节点未连接，请启动后重试。','Start the local node and try again.')}</p>
       : busy || (local && !current) ? <p role="status">{t('正在检查分享状态…','Checking sharing…')}</p>
       : link ? <>
         <div className="join-code">

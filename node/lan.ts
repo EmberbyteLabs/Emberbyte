@@ -46,7 +46,14 @@ export function localShare(adapter: Adapter, port: number) {
           res.end()
           return false
         }
-        return true
+        // A fresh scan updates the shared browser cookie. Old tabs must not
+        // upload their previous outboxes into the new session.
+        const target = new URL(req.url ?? '/',origin)
+        if (target.pathname.startsWith('/api/')) {
+          if (req.headers['x-emberbyte-room'] === room) return true
+        } else if (target.pathname !== '/' || target.searchParams.get('room') === room) {
+          return true
+        }
       }
     }
     res.writeHead(403, {'Content-Type':'text/plain; charset=utf-8'})

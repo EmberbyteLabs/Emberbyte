@@ -21,9 +21,9 @@ test('LAN invitations are limited to the chosen network, rotate on restart and n
   const first = localShare(adapter,4173)
   const second = localShare(adapter,4173)
   const url = new URL(first.invite)
-  function request(share, path, cookie = '', address = '192.168.1.6', host = url.host) {
+  function request(share, path, cookie = '', address = '192.168.1.6', host = url.host, room) {
     let code, headers
-    const req = {method:'GET',url:path,headers:{cookie,host},socket:{remoteAddress:address}}
+    const req = {method:'GET',url:path,headers:{cookie,host,'x-emberbyte-room':room},socket:{remoteAddress:address}}
     const res = {setHeader(){},writeHead(c,h){code=c;headers=h},end(){}}
     return {allowed:share.allow(req,res),code,headers}
   }
@@ -34,7 +34,13 @@ test('LAN invitations are limited to the chosen network, rotate on restart and n
   assert.match(joined.headers.Location,/^\/\?room=[\w-]{16}$/)
   assert.match(joined.headers['Set-Cookie'],/HttpOnly/)
   const cookie = joined.headers['Set-Cookie'].split(';')[0]
-  assert.equal(request(first,'/api/v1/events',cookie).allowed,true)
+  const room = new URL(joined.headers.Location,url).searchParams.get('room')
+  assert.equal(request(first,'/api/v1/events',cookie,undefined,undefined,room).allowed,true)
+  assert.equal(request(first,'/api/v1/events',cookie).code,403)
+  const replacement = request(second,new URL(second.invite).pathname)
+  const nextCookie = replacement.headers['Set-Cookie'].split(';')[0]
+  assert.equal(request(second,'/api/v1/events',nextCookie,undefined,undefined,room).code,403)
+  assert.equal(request(second,joined.headers.Location,nextCookie).code,403)
   assert.equal(request(first,'/api/v1/events',cookie,'192.168.1.8','example.org').code,403)
   assert.equal(request(second,url.pathname).code,403)
   assert.equal(request(second,'/api/v1/info',cookie).code,403)

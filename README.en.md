@@ -41,7 +41,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On first use the browser au
 
 1. Open [the forum](http://127.0.0.1:4173) on your computer. Select **Invite** → **Start Wi-Fi sharing** to show or save the QR code.
 2. Join the same Wi-Fi on your phone. Scan with the normal camera and tap the link to enter the feed. A temporary device identity is created automatically. Tap **+** to write. No internet, email or password is required.
-3. Choose **Invite** → **Stop Wi-Fi sharing** on the computer. The old code and mobile sessions expire. The forum stays available on the computer. Starting again creates a fresh code and keeps the discussions.
+3. Choose **Invite** → **Stop Wi-Fi sharing** on the computer. The old code expires. The computer keeps serving the local forum. Starting again creates a new code. Previously downloaded posts stay on the phone. Posts queued in an old tab will not automatically transfer to the next session.
 
 The node starts on loopback only by default. Run `npm run share` to enable local sharing at startup. Press `Ctrl+C` to stop the entire node.
 

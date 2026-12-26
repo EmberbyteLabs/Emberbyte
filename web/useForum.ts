@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { sign, type Content, type Entry } from '../shared/events.js'
 import { checkDraft } from '../shared/limits.js'
 import { localRoom } from '../shared/invite.js'
-import { type NodeInfo } from '../shared/network.js'
+import { NetworkError, type NodeInfo } from '../shared/network.js'
 import { enqueue, importBundle, openForum, readAll, syncOnce } from './local.js'
 
 type Session = Awaited<ReturnType<typeof openForum>>
-type Phase = 'loading' | 'online' | 'offline' | 'full' | 'paused' | 'limited' | 'error'
+type Phase = 'loading' | 'online' | 'offline' | 'full' | 'paused' | 'limited' | 'expired' | 'error'
 
 export function useForum() {
   const [session, setSession] = useState<Session>()
@@ -76,8 +76,11 @@ export function useForum() {
         if (result.received || result.sent) channel.current?.postMessage('updated')
         if (result.more) again.current = true
       } while (again.current && active())
-    } catch {
-      setPhase('offline')
+    } catch (error) {
+      if (session.temporary && error instanceof NetworkError && error.status === 403) {
+        setInfo(undefined)
+        setPhase('expired')
+      } else setPhase('offline')
       await refresh(session, true)
     } finally {
       busy.current = false
@@ -114,6 +117,7 @@ export function useForum() {
 
   async function publish(content: Content) {
     if (!session) throw new Error('Storage unavailable')
+    if (phase === 'expired') throw new NetworkError(403)
     checkDraft(records,who,content)
     lastWrite.current = Math.max(Date.now(), lastWrite.current + 1)
     const event = await sign(session.identity, alias, content, lastWrite.current)
@@ -130,7 +134,7 @@ export function useForum() {
 
   return {
     temporary: !!session?.temporary, registered: !!session?.registered, records, pending, alias, who, info, syncing, lastSync, saved, muted,
-    phase: paused && session ? 'paused' as const : phase, paused,
+    phase: paused && session && phase !== 'expired' ? 'paused' as const : phase, paused,
     setNickname, setPaused: (value: boolean) => {
       enabled.current = !value
       setPaused(value)

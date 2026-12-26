@@ -118,7 +118,7 @@ export function App() {
         <button className="invite" aria-label={t('扫码邀请','Invite')} onClick={() => open('invite')}>
           <QrCode/><span>{t('扫码邀请','Invite')}</span>
         </button>
-        <button className="primary publish" disabled={!ready} onClick={() => open('compose')} aria-label={t('发布帖子','New post')}>
+        <button className="primary publish" disabled={!ready || forum.phase==='expired'} onClick={() => open('compose')} aria-label={t('发布帖子','New post')}>
           <Plus/>{t('发帖','Post')}</button>
         <button className={'profile ' + forum.phase} aria-label={t('菜单','Menu')} aria-haspopup="dialog"
           title={forum.alias+' · '+statusName(forum.phase,t)} onClick={() => open('menu')}>
@@ -197,7 +197,7 @@ export function App() {
               : t('从第一篇帖子开始','Start the conversation')}</p>
             {query || view==='saved'
               ? <button className="secondary" onClick={()=>navigate('all')}>{t('回到广场','Explore all')}</button>
-              : <button className="primary" onClick={()=>open('compose')}><SquarePen/>{t('写帖子','Write a post')}</button>}
+              : <button className="primary" disabled={forum.phase==='expired'} onClick={()=>open('compose')}><SquarePen/>{t('写帖子','Write a post')}</button>}
           </section>}
         </>}
       </>}

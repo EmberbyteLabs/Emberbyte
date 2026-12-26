@@ -1,3 +1,4 @@
+import { localRoom } from './invite.js'
 import { Limited } from './limits.js'
 import { batchSize, type Entry } from './events.js'
 
@@ -22,10 +23,15 @@ async function request(origin: string, path: string, events?: Entry[]) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 8000)
   try {
+    const room = localRoom()
+    const headers = new Headers()
+    if (room && origin === location.origin) headers.set('X-Emberbyte-Room',room)
+    if (events) headers.set('Content-Type','application/json')
     const response = await fetch(origin + '/api/v1/' + path, {
+      headers,
       signal: controller.signal, redirect: 'error', cache: 'no-store', credentials: 'same-origin',
       ...(events ? {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
         body: JSON.stringify({ events })
       } : {})
     })
