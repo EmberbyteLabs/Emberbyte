@@ -1,0 +1,103 @@
+/** The v1 wire format. Only public data ever leaves a browser. */
+export const topics = ['general', 'community', 'tech', 'help', 'ideas'] as const
+export type Topic = typeof topics[number]
+export type Content =
+  | { kind: 'post'; topic: Topic; title: string; body: string }
+  | { kind: 'reply'; target: string; body: string }
+  | { kind: 'like' | 'unlike'; target: string }
+
+interface Header {
+  version: 1
+  author: string
+  alias: string
+  created: number
+}
+
+export type Entry = Header & Content & { id: string; signature: string }
+export type Post = Extract<Entry, {kind:'post'}>
+export type Reply = Extract<Entry, {kind:'reply'}>
+export interface Identity { author: string; privateKey: CryptoKey }
+
+const utf8 = new TextEncoder()
+export const idPattern = /^[A-Za-z0-9_-]{43}$/
+const supportedTopics = new Set<string>(topics)
+const control = /[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u
+
+function encode(input: ArrayBuffer) {
+  return btoa(String.fromCharCode(...new Uint8Array(input)))
+    .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
+
+function decode(input: string) {
+  const bytes = Uint8Array.from(atob(input.replaceAll('-', '+').replaceAll('_', '/')), ch => ch.charCodeAt(0))
+  if (encode(bytes.buffer) !== input) throw new Error('Non-canonical encoding')
+  return bytes
+}
+
+export async function newIdentity(): Promise<Identity> {
+  const keys = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']) as CryptoKeyPair
+  const author = encode(await crypto.subtle.exportKey('raw', keys.publicKey))
+  return { author, privateKey: keys.privateKey }
+}
+
+function text(value: unknown, max: number, multiline = false): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= max &&
+    value.trim() === value && !control.test(value) && (multiline || !/[\n\t]/.test(value))
+}
+
+function valid(data: Header & Content, now: number) {
+  if (data.version !== 1 || typeof data.author !== 'string' || !idPattern.test(data.author) ||
+      !text(data.alias, 28) || !Number.isSafeInteger(data.created) ||
+      data.created < 1 || data.created > now + 300_000) return false
+  if (data.kind === 'post') return supportedTopics.has(data.topic) &&
+    text(data.title, 120) && text(data.body, 6000, true)
+  if (typeof data.target !== 'string' || !idPattern.test(data.target)) return false
+  if (data.kind === 'reply') return text(data.body, 2000, true)
+  return data.kind === 'like' || data.kind === 'unlike'
+}
+
+// Fixed order and a domain label keep signatures independent of JSON object key order.
+function payload(data: Header & Content) {
+  const fields = ['emberbyte/forum', data.version, data.author, data.alias, data.created, data.kind]
+  if (data.kind === 'post') fields.push(data.topic, data.title, data.body)
+  else {
+    fields.push(data.target)
+    if (data.kind === 'reply') fields.push(data.body)
+  }
+  return utf8.encode(JSON.stringify(fields))
+}
+
+export async function sign(identity: Identity, alias: string, content: Content, created = Date.now()): Promise<Entry> {
+  const data = { ...content, version: 1 as const, author: identity.author, alias, created }
+  if (!valid(data, Date.now())) throw new Error('Invalid event fields')
+  const bytes = payload(data)
+  const id = encode(await crypto.subtle.digest('SHA-256', bytes))
+  const signature = encode(await crypto.subtle.sign('Ed25519', identity.privateKey, bytes))
+  return { ...data, id, signature }
+}
+
+/** Reject all unsigned fields, including display metadata. Never trust forwarded counters. */
+export async function verify(input: unknown, now = Date.now()): Promise<Entry | null> {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null
+  const data = input as Entry
+  if (!valid(data, now) || typeof data.id !== 'string' || !idPattern.test(data.id) ||
+      typeof data.signature !== 'string' || !/^[A-Za-z0-9_-]{86}$/.test(data.signature)) return null
+  const size = data.kind === 'post' ? 10 : data.kind === 'reply' ? 9 : 8
+  if (Object.keys(data).length !== size) return null
+  try {
+    const bytes = payload(data)
+    if (encode(await crypto.subtle.digest('SHA-256', bytes)) !== data.id) return null
+    const key = await crypto.subtle.importKey('raw', decode(data.author), 'Ed25519', false, ['verify'])
+    return await crypto.subtle.verify('Ed25519', key, decode(data.signature), bytes) ? data : null
+  } catch { return null }
+}
+
+export const batchSize = 24
+export async function verifyBatch(input: unknown): Promise<Entry[]> {
+  if (!Array.isArray(input) || input.length > batchSize) throw new Error('Invalid batch size')
+  const checked = await Promise.all(input.map(event => verify(event)))
+  return checked.map(event => {
+    if (!event) throw new Error('Invalid signed event')
+    return event
+  })
+}
