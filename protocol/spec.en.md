@@ -149,7 +149,7 @@ Keep the original `content` string while verifying the outer ID and signature. T
 
 ### Direct browser subscription
 
-The static client exchanges kind 8077 with build-time relays only. It needs no desktop proxy and exposes no inbound HTTP API. EOSE signals a working subscription. A separate checkpoint per relay advances when catch-up completes. Reconnects overlap five minutes and deduplicate by inner ID. Rejection, disconnection, an unmatched receipt or an echo alone leave a submission pending. Browsers do not expose WebSocket ping. Once a minute a temporary subscription with a limit of one checks liveness. Close it on EOSE and reconnect on timeout.
+The static client exchanges kind 8077 with build-time relays only. It needs no desktop proxy and exposes no inbound HTTP API. EOSE signals a working subscription. A separate checkpoint per relay advances when catch-up completes. Reconnects overlap five minutes and deduplicate by inner ID. After at least 100 results and progress to an earlier timestamp, request up to 160 results on the next overlapping page. A hard server cap can still return the same subset. Continue with earlier times and merge any missing copies independently from other relays. These relays cannot recover records that none of them returns. Rejection, disconnection, an unmatched receipt or an echo alone leave a submission pending. Browsers do not expose WebSocket ping. Once a minute a temporary subscription with a limit of one checks liveness. Close it on EOSE and reconnect on timeout.
 
 ### Persistent queue for a standalone browser node
 

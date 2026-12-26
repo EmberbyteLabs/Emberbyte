@@ -95,12 +95,12 @@ function connect(db:ForumDB, url:string, listener:Listener,
     function send(...parts:unknown[]) {
       if (!closed && !stopped && socket.readyState===WebSocket.OPEN) socket.send(JSON.stringify(parts))
     }
-    function subscribe(id:string) {
+    function subscribe(id:string,limit=100) {
       reading = id
       batch = 0
       oldest = boundary
       deadline = Date.now()+20_000
-      send('REQ',id,{kinds:[recordKind],'#t':[PUBLIC],since,limit:100,
+      send('REQ',id,{kinds:[recordKind],'#t':[PUBLIC],since,limit,
         ...(id==='live'?{}:{until:boundary})})
     }
     async function pump() {
@@ -125,8 +125,11 @@ function connect(db:ForumDB, url:string, listener:Listener,
         // Overlap the last second, then move past a repeated boundary.
         const until = oldest<boundary ? oldest : boundary-1
         if (batch && until>=since && !full) {
+          // A full page may have cut through one second. Ask for a wider overlap
+          // within our frame budget. A relay can still enforce a smaller hard cap.
+          const limit = oldest<boundary && batch>=100 ? 160 : 100
           boundary = until
-          subscribe('back-'+(++pages))
+          subscribe('back-'+(++pages),limit)
         } else {
           reading = ''
           if (!full) await db.put('cursors',started,cursor)
