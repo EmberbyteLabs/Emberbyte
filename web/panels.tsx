@@ -26,7 +26,8 @@ export function IdentityPanel({forum,close}:{forum:Forum;close:()=>void}) {
       close()
     }}>
       <div className="hrow"><Avatar id={forum.who} size={52}/><div><strong>{forum.alias}</strong>
-        <p className="muted">{t('此浏览器的发布身份','Posting identity for this browser')}</p></div></div>
+        <p className="muted">{t('设备已注册 · 无需邮箱或密码','Device registered · No email or password')}</p></div></div>
+      <p className="muted">{t('首次打开时，本浏览器在设备上自动生成一对密钥。发布时节点通过签名识别你。注册不需要硬件序列号。','Your browser created a key pair locally on first use. Nodes recognize signed posts by public key. No hardware serial number is required.')}</p>
       <label>{t('昵称','Display name')}
         <input maxLength={28} required value={name} onChange={e=>setName(e.target.value)}/>
       </label>

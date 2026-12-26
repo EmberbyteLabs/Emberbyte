@@ -115,6 +115,17 @@ main, aside, nav { min-width: 0 }
 .sort [aria-pressed=true] { color: var(--orange); background: var(--surface); box-shadow: 0 1px 3px #4535201a; font-weight: 600 }
 .back { padding-left: 10px; margin: -4px 0 14px -10px; color: var(--muted) }
 .filter { padding: 5px 10px; margin: -6px 0 12px; border: 1px solid var(--rule); min-height: 34px; max-width: 100%; overflow-wrap: anywhere; text-align: left }
+.device-ready { display: flex; align-items: center; gap: 9px; font-size: 13px; color: #326250; background: #edf5f1; border-radius: 12px; padding: 8px 10px 8px 14px; margin: 14px 0 18px }
+.device-ready strong { margin-right: 10px }
+.device-ready span { display: inline-block }
+.device-ready button { color: inherit; white-space: nowrap; font-size: 13px; padding: 4px }
+.device-ready .minor { margin-left: auto; text-decoration: underline; text-underline-offset: 3px }
+.device-ready .icon { min-width: 28px }
+@media(max-width:550px) {
+  .device-ready { font-size: 12px; line-height: 1.5; gap: 7px; margin: 6px 0 14px }
+  .device-ready>svg { display: none }
+  .device-ready span { display: block }
+}
 .banner { margin: 16px 0; padding: 12px; border-radius: 10px; width: 100%; background: #fff0da; color: #87360e; font-size: 13px; text-align: left }
 .empty { text-align: center; display: flex; align-items: center; flex-direction: column; padding: 54px 20px 56px; gap: 10px }
 .empty-icon { display: grid; place-items: center; background: var(--warm); color: var(--orange); width: 58px; height: 58px; border-radius: 19px; margin: 0 0 9px }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, Bookmark, ChevronRight, Compass, FileUp, Flame, Hash, Info, Layers3, MessageSquareText,
-  Network, Plus, QrCode, Radio, RefreshCw, Search, SquarePen, UserRound, X, Clock3, RadioTower, ArrowUpRight
+  Network, Plus, QrCode, Radio, ShieldCheck, RefreshCw, Search, SquarePen, UserRound, X, Clock3, RadioTower, ArrowUpRight
 } from 'lucide-react'
 import { topics, type Entry, type Topic } from '../shared/events.js'
 import { ranked, threadsOf } from '../shared/threads.js'
@@ -53,6 +53,7 @@ export function App() {
   const field = useRef<HTMLInputElement>(null)
   const [detail, setDetail] = useState(postId)
   const [panel, open] = useState<Panel>()
+  const [welcomed, setWelcomed] = useState(false)
   const [now, setNow] = useState(Date.now)
   const [limit, setLimit] = useState(20)
   const close = () => open(undefined)
@@ -183,6 +184,13 @@ export function App() {
         {!detail && <nav className="channels only-mobile" aria-label={t('频道','Channels')}>
           {channels}
         </nav>}
+        {forum.registered && !welcomed && <div className="device-ready" role="status">
+          <ShieldCheck/>
+          <div><strong>{t('设备身份已创建','Device identity ready')}</strong>
+            <span>{t('无需邮箱和密码，可以直接发帖。','Start posting without an email or password.')}</span></div>
+          <button className="minor" onClick={() => { setWelcomed(true); open('identity') }}>{t('改昵称','Edit name')}</button>
+          <button className="icon" aria-label={t('收起提示','Dismiss')} onClick={()=>setWelcomed(true)}><X/></button>
+        </div>}
         {forum.phase === 'error' ? <div className="empty" role="alert">
           <h2>{t('此环境无法安全保存身份','Identity storage unavailable')}</h2>
           <p>{t('请使用支持 Ed25519 的新版浏览器，允许站点存储，并通过 HTTPS 或本机回环地址访问。','Use a recent browser with Ed25519 and site storage enabled over HTTPS or a loopback address.')}</p>

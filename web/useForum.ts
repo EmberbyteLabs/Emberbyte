@@ -124,7 +124,7 @@ export function useForum() {
   }
 
   return {
-    records, pending, alias, who, info, syncing, lastSync, saved, muted,
+    registered: !!session?.registered, records, pending, alias, who, info, syncing, lastSync, saved, muted,
     phase: paused && session ? 'paused' as const : phase, paused,
     setNickname, setPaused: (value: boolean) => {
       enabled.current = !value

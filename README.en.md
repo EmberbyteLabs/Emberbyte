@@ -28,7 +28,7 @@ npm run build
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). No account is required. Select **EN** in the header. A new node starts empty. If Node prints an experimental warning about SQLite or Ed25519, wait for the listening address. Press `Ctrl+C` to stop.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On first use the browser automatically registers a local device identity. No email, password or hardware serial number is required. Reading does not create a public registration record. Select **EN** in the header. A new node starts empty. If Node prints an experimental warning about SQLite or Ed25519, wait for the listening address. Press `Ctrl+C` to stop.
 
 **Already have the built `Emberbyte-0.1.0.zip`?** Extract it to a writable directory and run `npm start` there. You can also run `Start.command` on macOS or `Start.cmd` on Windows. GitHub’s **Download ZIP** contains source code and needs `npm ci` and `npm run build` first.
 

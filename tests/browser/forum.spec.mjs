@@ -1,5 +1,31 @@
 import { test, expect, button, publish, waitCount } from './fixture.mjs'
 
+test('device registration is automatic, local and stable, with no public event on reading', async ({node,page,browser}) => {
+  const origin = await node()
+  const other = await browser.newPage()
+  try {
+    const keys = []
+    for (const p of [page, other]) {
+      await p.goto(origin)
+      await expect(p.getByText('设备身份已创建')).toBeVisible()
+      await expect(p.getByRole('dialog')).toHaveCount(0)
+      await expect(button(p,'发布帖子')).toBeEnabled()
+      await expect(p.locator('input[type=email],input[type=password]')).toHaveCount(0)
+      await button(p,'改昵称').click()
+      const dialog = p.getByRole('dialog')
+      keys.push(await dialog.locator('code').textContent())
+      await button(dialog,'关闭').click()
+      await p.reload()
+      await button(p,'我的身份').click()
+      await expect(dialog.locator('code')).toHaveText(keys.at(-1))
+      await button(dialog,'关闭').click()
+      await expect(p.getByText('设备身份已创建')).toHaveCount(0)
+    }
+    expect(keys[0]).not.toEqual(keys[1])
+    await waitCount(origin,0)
+  } finally { await other.close() }
+})
+
 test('signed discussion, replies, votes and local controls work across two nodes', async ({node,page,context}) => {
   const first = await node()
   const second = await node([first])

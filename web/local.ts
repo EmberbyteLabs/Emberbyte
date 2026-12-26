@@ -19,6 +19,7 @@ export async function openForum(name = 'emberbyte-v1') {
       store.createObjectStore('cursors')
     }
   })
+  let registered = false
   let identity = await db.get('keys', 'me')
   if (!identity) {
     const candidate = await newIdentity()
@@ -28,10 +29,11 @@ export async function openForum(name = 'emberbyte-v1') {
     if (!identity) {
       await tx.store.put(candidate, 'me')
       identity = candidate
+      registered = true
     }
     await tx.done
   }
-  return { db, identity }
+  return { db, identity, registered }
 }
 
 export async function readAll(db: ForumDB) {
