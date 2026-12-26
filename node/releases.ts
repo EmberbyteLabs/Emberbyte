@@ -14,7 +14,7 @@ async function rebuild() {
   return runtimeArchive() as Uint8Array
 }
 
-// An explicit desktop action can use the official release as a fallback. Never
+// The owner's manual download or opt-in policy allows GitHub fallback. Never
 // follow a URL from the proof, a post, a peer, or an arbitrary redirect.
 async function official(release:Release,signal:AbortSignal) {
   let url = new URL(releaseURL(release.version))

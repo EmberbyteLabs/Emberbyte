@@ -32,7 +32,7 @@ async function install(label) {
   const cwd = join(base,'Emberbyte-'+version)
   assert.equal(existsSync(join(cwd,'node_modules')),false)
   // Deliberately leave EMBER_NETWORK and EMBER_PEERS unset. Only the test transport changes.
-  const job = spawn(process.execPath,['--experimental-sqlite','build/node/main.js','--desktop'],{
+  const job = spawn(process.execPath,['--experimental-sqlite','build/node/launcher.js','--desktop'],{
     cwd,env:{PORT:'0',EMBER_RELAYS:remote.url},stdio:['ignore','pipe','inherit']
   })
   const stopped = new Promise(done=>job.once('exit',done))

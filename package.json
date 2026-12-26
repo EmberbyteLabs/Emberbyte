@@ -1,6 +1,6 @@
 {
   "name": "emberbyte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,18 +9,20 @@
   "scripts": {
     "build:node": "tsc -p tsconfig.node.json && node scripts/build-transport.mjs",
     "test": "npm run build:node && node --experimental-sqlite --test tests/*.test.mjs",
-    "start": "node --experimental-sqlite build/node/main.js --desktop",
+    "start": "node --experimental-sqlite build/node/launcher.js --desktop",
+    "updates": "node build/node/control.js",
     "check": "tsc --noEmit -p tsconfig.web.json",
     "build:web": "npm run check && vite build && node scripts/build-source.mjs && node scripts/build-worker.mjs",
     "build": "npm run build:node && npm run build:web",
     "test:e2e": "node --experimental-sqlite node_modules/@playwright/test/cli.js test",
     "test:package": "node tests/runtime.mjs",
+    "test:upgrade": "node tests/upgrade.mjs",
     "bundle": "npm run build && node scripts/package.mjs",
     "release:sign": "node scripts/release.mjs sign",
     "release:verify": "node scripts/release.mjs verify",
     "release:check": "node --experimental-sqlite scripts/release.mjs check",
     "release:announce": "node --experimental-sqlite scripts/release.mjs announce",
-    "share": "node --experimental-sqlite build/node/main.js --share"
+    "share": "node --experimental-sqlite build/node/launcher.js --share"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowDownToLine, ShieldCheck } from 'lucide-react'
-import type { NodeInfo } from '../shared/network.js'
+import type { AutoStatus, NodeInfo } from '../shared/network.js'
 import { useText } from './ui'
 import { version } from '../package.json'
 
@@ -10,6 +10,8 @@ type Summary = NonNullable<NodeInfo['release']>
 // a new-version prompt.
 export function useSoftware(info:NodeInfo|undefined,about:boolean) {
   const candidate = info?.release
+  const [change,setChange]=useState<{info:NodeInfo|undefined;value:AutoStatus}>()
+  const auto=change && change.info===info ? change.value : info?.updates
   const [release,setRelease] = useState<Summary>()
   const [failed,setFailed] = useState(false)
   const check = !!candidate && (about || candidate.newer)
@@ -25,8 +27,45 @@ export function useSoftware(info:NodeInfo|undefined,about:boolean) {
   },[check,candidate?.version,candidate?.digest,candidate?.cached])
   return {
     release:release?.digest===candidate?.digest ? release : undefined,
-    owner:info?.shareKey, failed
+    owner:info?.shareKey, auto, onChange:(value:AutoStatus)=>setChange({info,value}), failed
   }
+}
+
+function AutoControl({current,owner,onChange}:{current:AutoStatus;owner:string;onChange:(next:AutoStatus)=>void}) {
+  const t=useText()
+  const [changing,setChanging]=useState(false)
+  const [error,setError]=useState(false)
+  async function toggle() {
+    if (changing) return
+    const allow=!current.enabled
+    if (allow && !confirm(t('允许这台节点自动下载并安装已签名的正式版本？必要时会连接 GitHub。升级会短暂重启，旧的扫码邀请会失效。','Automatically download and install signed releases on this node? GitHub may be contacted. A brief restart invalidates existing Wi-Fi invitations.'))) return
+    setChanging(true)
+    setError(false)
+    try {
+      const response=await fetch('/api/v1/updates/'+(allow?'enable':'disable'),{
+        method:'POST',redirect:'error',cache:'no-store',headers:{'X-Emberbyte-Share':owner}
+      })
+      if (!response.ok) throw new Error()
+      const next=await response.json()
+      if (next.enabled!==allow) throw new Error()
+      onChange(next)
+    } catch { setError(true) }
+    finally { setChanging(false) }
+  }
+  return <div className="info-box">
+    <div className="hrow">
+      <strong>{t('节点自动升级','Automatic node updates')}</strong>
+      <button type="button" role="switch" aria-checked={current.enabled}
+        className="right auto-switch" aria-label={t('节点自动升级','Automatic node updates')}
+        disabled={changing} onClick={()=>void toggle()}><span/></button>
+    </div>
+    <p className="muted">{t('仅安装已验签的正式版，启动失败会回退。','Installs signed releases only. Failed starts roll back.')}</p>
+    {current.enabled && current.phase!=='idle' && <p role="status">{current.phase==='fetching' ?
+      t('正在下载更新…','Downloading…') : current.phase==='checking' ?
+      t('正在试运行新版…','Testing the update…') : t('暂时无法获取更新，稍后重试。','Download unavailable. Will retry.')}</p>}
+    {current.failed && <p role="status">{t('已跳过未通过检查的版本','Skipped a failed release')} · {current.failed}</p>}
+    {error && <p role="alert">{t('设置未保存，请重新连接本机节点。','Could not save. Reconnect to the local node.')}</p>}
+  </div>
 }
 
 export function Software({state}:{state:ReturnType<typeof useSoftware>}) {
@@ -47,6 +86,7 @@ export function Software({state}:{state:ReturnType<typeof useSoftware>}) {
   }
   return <>
     <h3><ShieldCheck/>{t('程序版本','Software')} · {version}</h3>
+    {owner && state.auto && <AutoControl current={state.auto} owner={owner} onChange={state.onChange}/>}
     {release && <div className="stack info-box">
       <strong>{release.newer ? t('发现新版','New version') : t('分享当前版本','Share this version')} · {release.version}</strong>
       <p>{release.cached ? t('可从这个节点下载。保存前会再次验签并核对文件。','Get a copy from this node. The browser checks the signature and file before saving.')

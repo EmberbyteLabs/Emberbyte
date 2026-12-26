@@ -45,7 +45,7 @@ Already have a QR code? Connect to the same Wi-Fi or hotspot, scan with your pho
 
 ## Quick start
 
-**Run the package** — Download `Emberbyte-0.2.0.zip` from [Releases](https://github.com/EmberbyteLabs/Emberbyte/releases/latest), extract it to a writable folder and open `Start.command` on macOS or `Start.cmd` on Windows. On Linux, run `npm start` inside the folder. See [Verify a release](docs/node.en.md#verify-a-release).
+**Run the package** — Download `Emberbyte-0.3.0.zip` from [Releases](https://github.com/EmberbyteLabs/Emberbyte/releases/latest), extract it to a writable folder and open `Start.command` on macOS or `Start.cmd` on Windows. On Linux, run `npm start` inside the folder. See [Verify a release](docs/node.en.md#verify-a-release).
 
 Install [Node.js](https://nodejs.org/) 22.12 or later, preferably a supported LTS release. The first installation from source requires an internet connection.
 
@@ -128,7 +128,9 @@ Post on A. Once [B](http://127.0.0.1:4174) has the post, stop A. Reply on [C](ht
 
 ## Pass on an update
 
-Open **About Emberbyte** to see the version. When a signed announcement arrives, a computer with a complete official build can offer the same installer. Downloading and starting that copy lets another computer share it too. Configured peers can also transfer verified updates. The browser checks the file again before saving. You decide when to install.
+Open **About Emberbyte** to see the version. When a signed announcement arrives, a computer with a complete official build can offer the same installer. Downloading and starting that copy lets another computer share it too. Configured peers can also transfer verified updates. The browser checks the file again before saving.
+
+**Automatic updates are off by default.** Install 0.3.0 manually once if you use 0.2.0. Choose **About Emberbyte → Automatic node updates** locally. A running node verifies and tests signed releases, and rolls back failed starts. It may contact GitHub. A brief restart invalidates Wi-Fi invitations. [Back up first and check rollback limits](docs/node.en.md#automatic-updates).
 
 [Update distribution, signing and installation](docs/node.en.md#sharing-software-updates)
 
@@ -159,6 +161,7 @@ npx playwright install chromium
 npm run test:e2e
 npm run bundle
 npm run test:package
+npm run test:upgrade
 ```
 
 `npm run bundle` creates a ZIP containing the runtime and source, plus a SHA-256 checksum, under `release/`. A checksum is useful for comparing copies when you have a trusted reference. Update [sources.txt](sources.txt) when adding build inputs, so downloads contain the corresponding source. Use fictional data when [reporting issues](https://github.com/EmberbyteLabs/Emberbyte/issues). Leave out keys, identifying information and real conversations.

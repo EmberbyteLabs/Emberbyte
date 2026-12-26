@@ -45,7 +45,7 @@
 
 ## 快速安装
 
-**直接运行**　从[正式发布页](https://github.com/EmberbyteLabs/Emberbyte/releases/latest)下载 `Emberbyte-0.2.0.zip`，将它解压到可写目录，打开 `Start.command`（macOS）或 `Start.cmd`（Windows）。Linux 在解压目录运行 `npm start`。核验安装包请参考[发布签名](docs/node.zh.md#验证正式安装包)。
+**直接运行**　从[正式发布页](https://github.com/EmberbyteLabs/Emberbyte/releases/latest)下载 `Emberbyte-0.3.0.zip`，将它解压到可写目录，打开 `Start.command`（macOS）或 `Start.cmd`（Windows）。Linux 在解压目录运行 `npm start`。核验安装包请参考[发布签名](docs/node.zh.md#验证正式安装包)。
 
 电脑需要 [Node.js](https://nodejs.org/) 22.12 或更高版本。建议使用受支持的 LTS 版本。首次从源码安装需要联网。
 
@@ -128,7 +128,9 @@ EMBER_NETWORK=local PORT=4175 EMBER_DATA=.emberbyte/c EMBER_PEERS=http://127.0.0
 
 ## 把新版传给下一位
 
-点「关于 Emberbyte」查看版本。收到签名公告后，持有完整正式版的电脑可以提供同一份安装包。别人从这个节点下载并启动后，也能继续分享。配置了对端的节点还可以互传已核验的更新。浏览器在保存前会再验一次文件，安装由你决定。
+点「关于 Emberbyte」查看版本。收到签名公告后，持有完整正式版的电脑可以提供同一份安装包。别人从这个节点下载并启动后，也能继续分享。配置了对端的节点还可以互传已核验的更新。浏览器在保存前会再验一次文件。
+
+**自动升级默认关闭。** 0.2.0 用户先手动升级一次。此后在本机「关于 Emberbyte」开启「节点自动升级」，运行中的节点会核验并试启动已签名的新版。启动失败会回退。必要时会连接 GitHub，切换会短暂中断并使旧扫码邀请失效。请先[备份数据并了解回退范围](docs/node.zh.md#自动升级)。
 
 [了解更新接力、签名和升级步骤](docs/node.zh.md#共享程序更新)
 
@@ -159,6 +161,7 @@ npx playwright install chromium
 npm run test:e2e
 npm run bundle
 npm run test:package
+npm run test:upgrade
 ```
 
 `npm run bundle` 在 `release/` 输出含构建产物与源码的 ZIP 和 SHA-256 校验文件。校验值只能用来对比文件内容，需要从可信渠道获得。新增构建输入时同步更新 [sources.txt](sources.txt)，避免遗漏对应源码。请用虚构数据[反馈问题](https://github.com/EmberbyteLabs/Emberbyte/issues)，不要附带密钥、身份信息或真实聊天记录。

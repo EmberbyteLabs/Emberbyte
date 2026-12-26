@@ -5,7 +5,9 @@ import { Desktop } from './desktop.js'
 import { appFiles } from './static.js'
 import { join } from 'node:path'
 import { LOCAL, PUBLIC } from '../shared/forum.js'
-import { Releases } from './releases.js'
+import { Releases, installed } from './releases.js'
+import { AutomaticUpdates } from './auto.js'
+import type { Entry } from '../shared/events.js'
 import { connectRelays, relayURLs } from './relays.js'
 import { connectPeers, peerOrigins } from './peers.js'
 import { createHandler, createNode } from './server.js'
@@ -13,6 +15,10 @@ import { chooseAdapter, localShare } from './lan.js'
 import { invitation } from '../shared/invite.js'
 import { Store } from './store.js'
 
+const managed = !!process.send && process.env.EMBER_BOOT === 'managed'
+const probe = !!process.send && process.env.EMBER_BOOT === 'probe'
+let active = probe
+let stopping = false
 const directory = process.env.EMBER_DATA || '.emberbyte'
 const host = process.env.EMBER_HOST || '127.0.0.1'
 const port = Number(process.env.PORT ?? 4173)
@@ -50,13 +56,31 @@ if (releases && process.env.EMBER_RELEASE_FILE) {
     console.warn('Release file ignored. Check publisher, version and expiry.')
   }
 }
-const peers = connectPeers(store, origins, interval,releases)
-const relays = urls.length ? connectRelays(store,urls,releases) : undefined
+let peers: ReturnType<typeof connectPeers> | undefined
+let relays: ReturnType<typeof connectRelays> | undefined
+const updates = managed && releases ? new AutomaticUpdates(directory,releases) : undefined
 const cert = process.env.EMBER_TLS_CERT
 const key = process.env.EMBER_TLS_KEY
 if (Boolean(cert) !== Boolean(key)) throw new Error('Provide both EMBER_TLS_CERT and EMBER_TLS_KEY')
 const serveApp = appFiles(fileURLToPath(new URL('../../dist/', import.meta.url)))
-const base = { store, releases, peers: peers.status, serveApp, relays:relays?.status, onInsert:relays?.enqueue }
+const base = {
+  store, releases, updates, serveApp, ready:()=>active,
+  peers:()=>peers?.status() ?? {configured:0,online:0},
+  relays:urls.length && !probe ? ()=>relays!.status() : undefined,
+  onInsert:(event:Entry)=>relays?.enqueue(event)
+}
+function activate(failed?:string) {
+  if (stopping || peers || probe) return
+  peers = connectPeers(store, origins, interval,releases)
+  relays = urls.length ? connectRelays(store,urls,releases) : undefined
+  updates?.start(failed)
+  active = true
+  const addr = server.address()
+  console.log(relays ? 'Emberbyte public forum · Public records sync to independent relays.' : 'Emberbyte local mode · Public relays disabled.')
+  if (addr && typeof addr === 'object') console.log('Emberbyte · ' + (cert ? 'https' : 'http') + '://' + host + ':' + addr.port)
+  if (sharing) console.log('Local sharing on. Open the forum on this computer to show the QR code. Stop with Ctrl+C.')
+  if (managed) process.send?.({type:'online',version:installed})
+}
 async function openLocalNetwork() {
   const lan = localShare(chooseAdapter(process.env.EMBER_LAN_IP),port)
   const nearby = createNode({...base,invite:lan.invite,allow:lan.allow})
@@ -67,7 +91,6 @@ async function openLocalNetwork() {
       resolve()
     })
   })
-  console.log('Local sharing on. Open the forum on this computer to show the QR code. Stop with Ctrl+C.')
   return {
     invite:lan.invite,
     close:()=>new Promise<void>(resolve=>{
@@ -83,20 +106,42 @@ const server = cert && key
   ? httpsServer({cert: readFileSync(cert), key: readFileSync(key), requestTimeout: 15000, headersTimeout: 10000}, createHandler(options))
   : createNode(options)
 if (!serveApp) console.log('API only. Run npm run build:web and restart to enable the web interface.')
-server.listen(port, host, () => {
-  console.log(relays ? 'Emberbyte public forum · Public records sync to independent relays.' : 'Emberbyte local mode · Public relays disabled.')
-  if (sharing) void desktop!.set(true).catch(error=>{
-    console.error('Cannot enable Wi-Fi sharing.',error.message)
+if (managed || probe) {
+  process.on('message',message=>{
+    const input = message as {type?:string; failed?:string}
+    if (input?.type==='stop') shutdown()
+    if (managed && input?.type==='activate') activate(input.failed)
+    if (managed && input?.type==='result') updates?.result(input.failed)
+  })
+  process.once('disconnect',shutdown)
+}
+server.listen(port, host, async () => {
+  try {
+    if (sharing) await desktop!.set(true)
+    if (managed || probe) {
+      const addr = server.address()
+      if (!serveApp || !addr || typeof addr!=='object') throw new Error('Missing build or listener')
+      const count = store.count
+      if (count) store.page(count-1)
+      process.send?.({type:'ready',version:installed,protocol:1,forum,port:addr.port,nodeId:store.id,count})
+    } else activate()
+  } catch {
+    console.error('Node startup failed. Check the app files, data and listener.')
     process.exitCode = 1
     shutdown()
-  })
-  const addr = server.address()
-  if (addr && typeof addr === 'object') console.log('Emberbyte · ' + (cert ? 'https' : 'http') + '://' + host + ':' + addr.port)
+  }
 })
 function shutdown() {
-  const drained = Promise.all([peers.stop(),relays?.stop(),releases?.stop()])
+  if (stopping) return
+  stopping = true
+  active = false
+  updates?.stop()
+  const drained = Promise.all([peers?.stop(),relays?.stop(),releases?.stop()])
   const closing = new Promise<void>(resolve => server.close(() => resolve()))
-  void Promise.all([drained,closing,desktop?.shutdown()]).then(() => store.close())
+  void Promise.all([drained,closing,desktop?.shutdown()]).then(() => {
+    store.close()
+    if (process.connected) process.disconnect()
+  })
 }
 process.once('SIGINT', shutdown)
 process.once('SIGTERM', shutdown)

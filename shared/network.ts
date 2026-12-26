@@ -4,7 +4,15 @@ import { Limited } from './limits.js'
 import { batchSize, type Entry } from './events.js'
 
 export interface RelayStatus { configured:number; online:number; pending:number; full:boolean }
+export interface AutoStatus {
+  enabled:boolean
+  phase:'idle'|'fetching'|'checking'|'retry'
+  version:string
+  failed?:string
+}
+
 export interface NodeInfo {
+  updates?:AutoStatus
   version: 1
   forum: ForumId
   relays?: RelayStatus
@@ -82,6 +90,12 @@ export async function nodeInfo(origin: string): Promise<NodeInfo> {
   const r = info.relays
   if (r !== undefined && (!natural(r?.configured) || !natural(r?.online) || r.online > r.configured ||
       !natural(r.pending) || typeof r.full !== 'boolean')) throw new Error('Invalid relay status')
+  const auto = info.updates
+  if (auto!==undefined && (typeof auto?.enabled!=='boolean' ||
+      !['idle','fetching','checking','retry'].includes(auto.phase) ||
+      typeof auto.version!=='string' || (auto.failed!==undefined && typeof auto.failed!=='string'))) {
+    throw new Error('Invalid update status')
+  }
   const release = info.release
   if (release !== undefined && (typeof release?.version!=='string' ||
       !/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(release.version) || typeof release.digest!=='string' ||

@@ -1,4 +1,5 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
+import type { AutomaticUpdates } from './auto.js'
 import type { Releases } from './releases.js'
 import { packageName } from '../shared/release.js'
 import type { Desktop } from './desktop.js'
@@ -18,6 +19,8 @@ export interface ServerOptions {
   invite?: string
   desktop?: Desktop
   releases?: Releases
+  ready?:()=>boolean
+  updates?:AutomaticUpdates
   allow?: (req: IncomingMessage, res: ServerResponse) => boolean
 }
 
@@ -41,16 +44,22 @@ async function readBody(req: IncomingMessage) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-export function createHandler({store, serveApp, peers, invite, desktop, allow, onInsert, relays, releases}: ServerOptions): http.RequestListener {
+export function createHandler({store, serveApp, peers, invite, desktop, allow, onInsert, relays, releases, ready, updates}: ServerOptions): http.RequestListener {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
     res.setHeader('Content-Security-Policy', "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
     try {
+      if (ready && !ready()) { req.resume(); return json(res,503,{error:'starting'}) }
       if (allow && !allow(req,res)) return
       const url = new URL(req.url ?? '/', 'http://localhost')
       const path = url.pathname
+      if (path==='/api/v1/updates/enable' || path==='/api/v1/updates/disable') {
+        req.resume()
+        if (!desktop?.authorized(req) || !updates) return json(res,403,{error:'owner_only'})
+        return json(res,200,updates.set(path.endsWith('/enable')))
+      }
       if (desktop && (path === '/api/v1/sharing/start' || path === '/api/v1/sharing/stop')) {
         req.resume()
         if (!desktop.authorized(req)) return json(res,403,{error:'local_only'})
@@ -62,8 +71,10 @@ export function createHandler({store, serveApp, peers, invite, desktop, allow, o
         }
       }
       if (path === '/api/v1/info' && req.method === 'GET') {
+        const owner = desktop?.info(req)
         return json(res, 200, {
-          release:releases?.info(), version: 1, forum: store.forum, relays:relays?.(), nodeId: store.id, count: store.count, invite, ...desktop?.info(req),
+          updates:owner?.shareKey ? updates?.status() : undefined,
+          release:releases?.info(), version: 1, forum: store.forum, relays:relays?.(), nodeId: store.id, count: store.count, invite, ...owner,
           peers: peers?.() ?? { configured: 0, online: 0 }
         })
       }

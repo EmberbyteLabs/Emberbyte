@@ -85,9 +85,28 @@ Public nodes subscribe to NIP-01 kind `8078` separately from discussions. Only w
 
 - **Share after installation** — When a valid announcement matches the installed version, the node rebuilds the ZIP using `sources.txt` and a fixed build manifest. It offers the copy only when its size and SHA-256 match the signed release. Modified installations may be unable to reproduce an official package. Forum traffic continues. Readers still need access to the node.
 - **Peer transfer** — A node configured with `EMBER_PEERS` requests proofs and missing packages from peers that sync successfully. It caches verified bytes as `verified-release.zip` in its data directory and can serve downstream copies. Keep plain HTTP on trusted networks. The updater uses configured peer origins and ignores links in messages.
-- **Manual download** — Open **About Emberbyte**. The browser checks the signature, size and SHA-256 again. When the node lacks a copy, the default desktop’s local operator can explicitly fetch one from GitHub. GitHub sees the node's IP. Packages are never automatically extracted, executed or installed. Back up and stop the old node, extract to a new directory and use your original public data directory. Stopping Wi-Fi sharing closes the QR download path.
+- **Manual download** — Open **About Emberbyte**. The browser checks the signature, size and SHA-256 again. When the node lacks a copy, the default desktop’s local operator can explicitly fetch one from GitHub. GitHub sees the node's IP. Downloading alone does not start installation. Back up and stop the old node, extract to a new directory and use your original public data directory. Stopping Wi-Fi sharing closes the QR download path.
 - **Web app** — PWA assets still update through the web origin and Service Worker integrity checks. Phone users do not need to install the desktop ZIP. Independent package checks cannot authenticate the first page load or a substituted web app.
 - **API** — `GET /api/v1/release` returns the signed proof. `GET /api/v1/release/<sha256>.zip` serves a verified copy under a current proof and returns 404 when absent. The LAN API still requires an invitation and room header.
+
+## Automatic updates
+
+**Off by default, for public nodes only.** Version 0.2.0 can show an update notice. Install 0.3.0 manually once. Stop the previous node, [back up the entire data directory and any external key](#backup-and-recovery), verify the package and extract it to a new folder. Reuse the original configuration, especially the absolute `EMBER_DATA` path, external key path and browser origin including the port. Never let two nodes operate on one database concurrently.
+
+1. Use a desktop launcher, `npm start` or `npm run share`. On the loopback page, choose **Avatar → About Emberbyte → Automatic node updates** and confirm once. Turn it off any time. Consent belongs to that data directory. Phones, LAN visitors and forwarded requests cannot use this switch.
+2. For TLS, proxy deployments, explicit peers or headless nodes, use the commands below on the node itself. Set the same `EMBER_DATA` for each command as for startup. Build first when using source. Running `build/node/main.js` directly bypasses the updater.
+3. A running node prefers verified local copies and gives configured peers about 15 seconds before it may use official GitHub Releases. GitHub may see the node IP. Failed downloads are retried. With automatic updates off, notices, peer caching and manual downloads still work.
+4. The launcher independently checks the publisher, expiration, version, size, SHA-256 and ZIP paths. It tests a temporary node on loopback without connecting to relays. Only after that passes does it drain the old node, snapshot public SQLite files and check identity, record progress and the original port. Expect a brief restart. Reissue Wi-Fi invitations and reload the web interface.
+
+```sh
+npm run updates -- status
+npm run updates -- enable
+npm run updates -- disable
+```
+
+**Rollback window**　A failed trial leaves the original process running. A failed start before writes are enabled restores the snapshot and previous program. If the new process exits during the first four seconds after activation, only the program rolls back, preserving new records. A failed version is skipped until a higher version arrives. Later crashes, incompatible schema changes, damaged storage or malicious signed code may need manual recovery. Maintain independent backups and allow extra disk space.
+
+Keep the original installation and launcher. Packages and state live in `EMBER_DATA/updates/`. On subsequent starts the same launcher rechecks and loads the installed program. Disabling automatic updates keeps the currently installed version. The feature does not configure OS startup, upgrade Node.js or install software on other devices. For custom builds leave automatic updates off and use your own signing key and distribution channel. Run `npm run bundle` and `npm run test:upgrade` in the source tree for an isolated rehearsal.
 
 ## Verify a release
 

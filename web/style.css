@@ -64,6 +64,9 @@ main { min-width: 0; padding-bottom: calc(56px + env(safe-area-inset-bottom)) }
 .invite svg { width: 19px; height: 19px }
 .profile { border-radius: 50%; position: relative }
 .profile::after { content: ''; position: absolute; bottom: 0; right: -2px; width: 8px; height: 8px; background: #b4aba6; border-radius: 100%; border: 2px solid white }
+.auto-switch { width: 46px; height: 28px; padding: 3px; background: #77777c; border-radius: 20px; justify-content: flex-start }
+.auto-switch span { width: 22px; height: 22px; border-radius: 50%; background: #fff }
+.auto-switch[aria-checked=true] { background: var(--strong); justify-content: flex-end }
 .profile.waiting::after { background: var(--orange) }
 .public-status { margin: 13px auto 0; color: var(--dim); gap: 5px; font-size: 12px }
 .public-status .lucide { width: 14px; height: 14px }

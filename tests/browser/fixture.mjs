@@ -7,7 +7,7 @@ import { test as base, expect } from '@playwright/test'
 export { expect }
 
 async function start(data, peers = [], extra = {}) {
-  const child = spawn(process.execPath, ['--experimental-sqlite', 'build/node/main.js'], {
+  const child = spawn(process.execPath, ['--experimental-sqlite', 'build/node/launcher.js','--desktop'], {
     env: {
       PORT: '0', EMBER_HOST: '127.0.0.1', EMBER_DATA: data,
       EMBER_NETWORK: 'local', EMBER_PEERS: peers.join(','), EMBER_SYNC_MS: '1000', ...extra
