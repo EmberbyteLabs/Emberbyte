@@ -78,6 +78,12 @@ A connection source may make up to 90 submission requests per minute, with up to
 
 Excess traffic receives HTTP 429 and `Retry-After`. The browser retains unacknowledged records. Batches can drain gradually without duplicating confirmed events. Multiple identities and independent network sources can still coordinate spam. These limits alone are insufficient for an open public deployment.
 
+## Verify a release
+
+Place the matching `Emberbyte-VERSION.zip` and `Emberbyte-VERSION.json` from the release in `release/` under a trusted copy of that version’s source. Run `npm ci`, `npm run build:node` and `npm run release:verify` to check the version, expiry, publisher signature, size and SHA-256. Check the [publisher key](../shared/release.ts) through an independent trusted channel. Modified software could substitute its own key on first use.
+
 ## Maintainers
+
+Build with `npm run bundle`, then run `npm run release:sign -- /path/to/private-key`. Keep the private key outside the repository. Signing neither uploads files nor overwrites an existing announcement. Proofs last 180 days. A renewal must retain the same version and archive digest. Back up the key offline. The current model uses a single publisher key without threshold signing or automatic key rotation.
 
 When adding source files or build inputs, list them in [sources.txt](../sources.txt), review for personal information and run `npm run bundle`. Live nodes serve the build’s source at `/emberbyte-source.zip`, and notices at `/license.txt` and `/THIRD_PARTY.md`. Modified deployments should offer their own corresponding source. The archive cannot authenticate a first visit to an untrusted site.

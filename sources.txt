@@ -43,6 +43,7 @@ scripts/build-source.mjs
 scripts/build-transport.mjs
 scripts/build-worker.mjs
 scripts/package.mjs
+scripts/release.mjs
 shared/envelope.ts
 shared/events.ts
 shared/forum.ts
@@ -50,6 +51,7 @@ shared/invite.ts
 shared/limits.ts
 shared/network.ts
 shared/portable.ts
+shared/release.ts
 shared/threads.ts
 sources.txt
 tests/browser/commons.spec.mjs
@@ -72,6 +74,7 @@ tests/node.test.mjs
 tests/peers.test.mjs
 tests/relay.mjs
 tests/relays.test.mjs
+tests/release.test.mjs
 tests/static.test.mjs
 tests/storage.test.mjs
 tsconfig.node.json
