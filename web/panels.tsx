@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { Check, CircleHelp, FileDown, FileUp, Globe2, QrCode, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ArrowDownToLine, Check, CircleHelp, FileDown, FileUp, Globe2, QrCode, RefreshCw, ShieldCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import type { Entry } from '../shared/events.js'
+import type { Offline } from './offline'
 import { exportBundle } from './local'
 import type { Forum } from './useForum'
 import { Avatar, CopyButton, Sheet, useText, type Text } from './ui'
@@ -125,7 +126,7 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
   </Sheet>
 }
 
-export function AboutPanel({close}:{close:()=>void}) {
+export function AboutPanel({close,offline}:{close:()=>void;offline:Offline}) {
   const t=useText()
   return <Sheet title={t('关于 Emberbyte','About Emberbyte')} close={close}>
     <div className="stack prose">
@@ -135,6 +136,11 @@ export function AboutPanel({close}:{close:()=>void}) {
       <p>{t('浏览器用本地密钥签名，读者和节点独立验签。签名无法证明内容属实，也不保证匿名。请只在可信站点使用。','Browsers sign locally. Readers and nodes verify independently. A signature guarantees neither truth nor anonymity. Use only trusted sites.')}</p>
       <h3><CircleHelp/>{t('热度怎么算？','How does ranking work?')}</h3>
       <p>{t('按独立点赞者和回复者数量加权，随时间衰减。自己给自己的帖子点赞和反复回复不增加热度。每台设备根据已有记录排序。','Each device ranks the records it holds. Distinct likes and repliers add weight that decays over time. Repeat replies and self-votes add no extra weight.')}</p>
+      <h3><ArrowDownToLine/>{t('添加到主屏幕','Add to Home Screen')}</h3>
+      <p>{t('用 HTTPS 打开，等下方提示离线可用后再断网。iPhone 在 Safari 分享菜单中选“添加到主屏幕”，Android 在 Chrome 菜单中选“安装应用”或“添加到主屏幕”。','Open over HTTPS and wait for offline readiness. In Safari on iPhone, choose Share → Add to Home Screen. In Chrome on Android, choose Install app or Add to Home screen from the menu.')}</p>
+      <p role="status">{offline.available ? t('已可离线打开','Ready to open offline')
+        : offline.failed ? t('当前环境未能启用离线访问','Offline access unavailable') : t('正在准备离线文件…','Preparing offline files…')}</p>
+      {offline.prompt && <button className="primary" onClick={offline.prompt}><ArrowDownToLine/>{t('安装应用','Install app')}</button>}
       <a href="https://github.com/EmberbyteLabs/Emberbyte" target="_blank" rel="noreferrer">{t('查看源代码和运行说明 ↗','Source and instructions ↗')}</a>
     </div>
   </Sheet>

@@ -6,6 +6,7 @@ import {
 import { topics, type Entry, type Topic } from '../shared/events.js'
 import { ranked, threadsOf } from '../shared/threads.js'
 import logo from '../assets/emberbyte.png'
+import { useOffline } from './offline'
 import { useForum, usePreference, type Forum } from './useForum'
 import { Language, Avatar, topicName, type Text } from './ui'
 import { Composer } from './compose'
@@ -40,6 +41,7 @@ function postId() {
 
 export function App() {
   const forum = useForum()
+  const offline = useOffline()
   const [language, setLanguage] = usePreference<'zh' | 'en'>('language', 'zh')
   const t = language === 'zh' ? zh : en
   const [order, setOrder] = usePreference<'hot' | 'new'>('order', 'hot')
@@ -174,6 +176,9 @@ export function App() {
           <p>{t('一个由社区共同运行的去中心化论坛','A community-run, decentralized forum.')}</p>
           <button onClick={() => open('about')}>{t('了解 Emberbyte','About Emberbyte')}<ArrowUpRight/></button>
         </section>}
+        {offline.update && <button className="banner" onClick={() => {
+          if (confirm(t('更新需要重新加载，未发送的草稿会丢失。继续？', 'Reload to update? Unsent drafts will be lost.'))) offline.update?.()
+        }}><RefreshCw/>{t('新版本已就绪，点击更新','Update ready. Reload now')}<ChevronRight className="right"/></button>}
         {!detail && <nav className="channels only-mobile" aria-label={t('频道','Channels')}>
           {channels}
         </nav>}
@@ -249,7 +254,7 @@ export function App() {
       posted={id => {close();location.hash='/post/'+id}}/>}
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
     {panel === 'node' && <NodePanel forum={forum} close={close}/>}
-    {panel === 'about' && <AboutPanel close={close}/>}
+    {panel === 'about' && <AboutPanel offline={offline} close={close}/>}
     {panel === 'invite' && <SharePanel forum={forum} close={close}/>}
     {typeof panel === 'object' && ('share' in panel
       ? <SharePanel forum={forum} postId={panel.share} close={close}/>
