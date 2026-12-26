@@ -53,8 +53,9 @@ export function IdentityPanel({forum,close}:{forum:Forum;close:()=>void}) {
   </Sheet>
 }
 
-export function exportRecords(records: Entry[]) {
-  const blob = new Blob([exportBundle(records)],{type:'application/json'})
+export function exportRecords(records: Entry[] | Uint8Array<ArrayBuffer>) {
+  const payload = Array.isArray(records) ? exportBundle(records) : records
+  const blob = new Blob([payload],{type:'application/json'})
   const url=URL.createObjectURL(blob)
   const link=document.createElement('a')
   link.href=url

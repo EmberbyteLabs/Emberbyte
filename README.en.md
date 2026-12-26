@@ -68,7 +68,7 @@ For a persistent identity and offline installation, use a **reachable HTTPS addr
 
 This is a one-time WebRTC exchange without a public signaling service. Pair only with people you trust, as they may see your network address. Muted authors and pending records are excluded by default. Select **Include pending records** to carry a post you just wrote offline. Imported records follow your current sync settings. The app does not scan or automatically pair in the background.
 
-**When the devices cannot connect**, use **Node & sync** to export and import a public file. A full export includes queued and muted records. It excludes private keys. Files are unencrypted. Files and pairing snapshots are limited to 5,000 records and 8 MiB each. The recipient confirms the import. Invalid signatures reject the file before any records are written.
+**When the devices cannot connect**, choose **Save selected records** if there are records to share. Send the file manually. The recipient chooses **Node & sync → Import**. The separate **Export** button in that panel includes all records, including queued and muted ones. It excludes private keys. Files are unencrypted. Files and pairing snapshots are limited to 5,000 records and 8 MiB each. The recipient confirms the import. Invalid signatures reject the file before any records are written.
 
 ## Run your own nodes
 

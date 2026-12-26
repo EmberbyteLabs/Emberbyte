@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Camera, Check, FileImage, QrCode, Radio, RefreshCw, ShieldAlert } from 'lucide-react'
+import { Camera, Check, FileDown, FileImage, QrCode, Radio, RefreshCw, ShieldAlert } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { exportRecords } from './panels'
 import { Pair, type PairProgress } from './pair'
 import { exportBundle } from './local'
 import { CopyButton, Sheet, useText } from './ui'
@@ -174,6 +175,11 @@ export function NearbyPanel({forum,close}: {forum: Forum; close:()=>void}) {
         <p role="alert">{stage === 'large' ? t('超过 5,000 条或 8 MiB，请改用单篇讨论导出。','Over 5,000 records or 8 MiB. Export a thread instead.')
           : stage === 'timeout' ? t('配对已超时，请重新建立连接。','Pairing timed out. Start a new session.')
           : t('交换未完成。请核对配对码、网络和记录签名。如果局域网禁止设备互连，可改用文件。','Exchange incomplete. Check pairing codes, connectivity and signatures. On isolated Wi-Fi, try a file.')}</p>
+        {stage !== 'large' && outgoing && count > 0 && <>
+          <p className="muted">{t('可改用文件传递本次选中的 '+count+' 条记录。文件为明文，对方可在「节点与同步」中导入。','Save the '+count+' selected records as a plain text file. The recipient can import it in Node & sync.')}</p>
+          <button className="primary" onClick={()=>exportRecords(outgoing)}>
+            <FileDown/>{t('保存本次记录','Save selected records')}</button>
+        </>}
         <button className="secondary" onClick={reset}>{t('重新开始','Start again')}</button>
       </>}
     </div>
