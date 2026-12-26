@@ -33,6 +33,17 @@ test('reject blank, future, oversized and invalid channel events', async () => {
   await assert.rejects(sign(alice, '朔', content, Date.now() + 600_000))
 })
 
+test('Unicode limits keep maximum legitimate pages within the network budget', async () => {
+  for (const unit of ['\ud800', '\udfff']) {
+    await assert.rejects(sign(alice,'A',{...content,body:unit}))
+    await assert.rejects(sign(alice,unit,content))
+  }
+  const record = await sign(alice, '名'.repeat(28), {...content, title:'🌳'.repeat(60), body:'一'.repeat(6000)})
+  assert.equal((await verify(record)).id,record.id)
+  const page = JSON.stringify({events:Array(batchSize).fill(record),nodeId:'0'.repeat(36),cursor:20000,more:true})
+  assert.ok(Buffer.byteLength(page) < 512 * 1024)
+})
+
 test('out-of-order delivery and duplicate votes converge', async () => {
   const reply = await sign(bob, '水杉', {kind:'reply', target, body:'收到'}, now - 400)
   const like = await sign(bob, '水杉', {kind:'like', target}, now - 300)

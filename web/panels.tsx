@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowDownToLine, Check, CircleHelp, FileDown, FileUp, Globe2, QrCode, Radio, RefreshCw, ShieldCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
-import type { Entry } from '../shared/events.js'
+import { validAlias, type Entry } from '../shared/events.js'
 import type { Offline } from './offline'
 import { exportBundle } from './local'
 import type { Forum } from './useForum'
@@ -21,7 +21,7 @@ export function IdentityPanel({forum,close}:{forum:Forum;close:()=>void}) {
   return <Sheet title={t('我的身份','My identity')} close={close}>
     <form className="stack" onSubmit={e=>{
       e.preventDefault()
-      if (!name.trim() || /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(name)) {setInvalid(true); return}
+      if (!validAlias(name.trim())) {setInvalid(true); return}
       forum.setNickname(name.trim())
       close()
     }}>

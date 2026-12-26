@@ -21,7 +21,9 @@ export interface Identity { author: string; privateKey: CryptoKey }
 const utf8 = new TextEncoder()
 export const idPattern = /^[A-Za-z0-9_-]{43}$/
 const supportedTopics = new Set<string>(topics)
-const control = /[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u
+// Unpaired UTF-16 surrogates expand to six bytes in JSON. Reject them so every
+// legal batch fits the wire limit. Unicode mode still accepts full emoji pairs.
+const control = /[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u
 
 function encode(input: ArrayBuffer) {
   return btoa(String.fromCharCode(...new Uint8Array(input)))
@@ -45,9 +47,13 @@ function text(value: unknown, max: number, multiline = false): value is string {
     value.trim() === value && !control.test(value) && (multiline || !/[\n\t]/.test(value))
 }
 
+export function validAlias(value: unknown): value is string {
+  return text(value, 28)
+}
+
 function valid(data: Header & Content, now: number) {
   if (data.version !== 1 || typeof data.author !== 'string' || !idPattern.test(data.author) ||
-      !text(data.alias, 28) || !Number.isSafeInteger(data.created) ||
+      !validAlias(data.alias) || !Number.isSafeInteger(data.created) ||
       data.created < 1 || data.created > now + 300_000) return false
   if (data.kind === 'post') return supportedTopics.has(data.topic) &&
     text(data.title, 120) && text(data.body, 6000, true)
