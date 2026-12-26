@@ -110,7 +110,7 @@ export function App({forumId}: {forumId: ForumId}) {
   }
 
   const shared = forum.forumId === PUBLIC
-  const relays = forum.info?.relays
+  const relays = forum.relays
   const waiting = shared && forum.phase === 'online' && (!relays?.online || !!relays.pending || relays.full)
   const empty = !query && view === 'all' && !topic && !threads.length
   const filter = view !== 'all' || topic || query

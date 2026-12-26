@@ -12,6 +12,7 @@ export async function relay({accept=()=>true, acknowledgement=true, pageLimit=50
   const received = []
   const queries = []
   const clients = new Map()
+  let available = true
   function matches(event,f) {
     return (!f.kinds || f.kinds.includes(event.kind)) &&
       (!f.authors || f.authors.includes(event.pubkey)) &&
@@ -26,6 +27,7 @@ export async function relay({accept=()=>true, acknowledgement=true, pageLimit=50
     }
   }
   server.on('connection',client=>{
+    if (!available) { client.close(); return }
     const subscriptions = new Map()
     clients.set(client,subscriptions)
     client.on('close',()=>clients.delete(client))
@@ -57,5 +59,9 @@ export async function relay({accept=()=>true, acknowledgement=true, pageLimit=50
     interrupt()
     await new Promise(resolve=>server.close(resolve))
   }
-  return {url,archive,broadcast,received,queries,clients,stop,interrupt}
+  const setAvailable = value=>{
+    available=value
+    if (!value) for (const client of server.clients) client.close(1001)
+  }
+  return {url,archive,broadcast,received,queries,clients,stop,interrupt,setAvailable}
 }

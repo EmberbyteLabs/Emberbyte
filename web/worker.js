@@ -1,5 +1,7 @@
 // This build's shell only. API responses and post data must never enter Cache Storage.
-const prefix = 'emberbyte-shell-'
+const scope = new URL(self.registration.scope)
+const prefix = scope.pathname === '/' ? 'emberbyte-shell-' : 'emberbyte-device-'+encodeURIComponent(scope.pathname)+'-'
+const resource = path => new URL(path.slice(1), scope).href
 const cacheName = prefix + '__VERSION__'
 const files = __FILES__
 
@@ -7,7 +9,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     // A partial deploy must not replace a previously working offline version.
     const cache = await caches.open(cacheName)
-    await cache.addAll(Object.entries(files).map(([path, integrity]) => new Request(path, {
+    await cache.addAll(Object.entries(files).map(([path, integrity]) => new Request(resource(path), {
       integrity, cache: 'reload', credentials: 'omit', mode: 'same-origin', redirect: 'error'
     })))
   })())
@@ -30,14 +32,16 @@ self.addEventListener('fetch', event => {
   const request = event.request
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== location.origin) return
-  const path = url.pathname === '/' ? '/index.html' : url.pathname
+  if (!url.pathname.startsWith(scope.pathname)) return
+  const path = '/' + (url.pathname.slice(scope.pathname.length) || 'index.html')
   if (!Object.hasOwn(files, path)) return
   event.respondWith((async () => {
     const cache = await caches.open(cacheName)
-    const cached = await cache.match(path)
+    const key = resource(path)
+    const cached = await cache.match(key)
     if (cached) return cached
-    const response = await fetch(path, { integrity: files[path], redirect: 'error', credentials: 'omit' })
-    if (response.ok) await cache.put(path, response.clone())
+    const response = await fetch(key, { integrity: files[path], redirect: 'error', credentials: 'omit' })
+    if (response.ok) await cache.put(key, response.clone())
     return response
   })())
 })

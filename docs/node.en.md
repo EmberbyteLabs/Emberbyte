@@ -2,11 +2,19 @@
 
 [简体中文](node.zh.md) · [Back to README](../README.en.md) · [Protocol](../protocol/spec.en.md)
 
-Every default installation joins `emberbyte-main-v1`. The server listens on loopback while the node connects to `relay.primal.net`, `relay.nostr.net` and `nos.lol`. No public IP or port forwarding is needed. Browsers only sync with their own node. Explicit HTTP peers can also receive all channels.
+Every default installation joins `emberbyte-main-v1`. The server listens on loopback while the node connects to `relay.primal.net`, `relay.nostr.net` and `nos.lol`. No public IP or port forwarding is needed. Desktop browsers sync with their own node. Explicit HTTP peers can also receive all channels.
 
 Nodes use [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) with kind `8077` and tag `t=emberbyte-main-v1`. They page backwards from recent history and subscribe to live records. Authors sign with Ed25519. A disposable key signs only the transport envelope, with the same outer ID for retries. Inner IDs deduplicate records and relay echoes are not rebroadcast. Relays see the node’s IP and public content. Relay policies, pagination limits, partitions and storage capacity can all affect coverage.
 
 Open **Node & sync**. An online relay has answered the subscription. Unconfirmed records are saved on the node and waiting for a positive receipt from any relay. Each outstanding copy is retried independently. A running node keeps syncing after you close the page. Stop the process to stop relay traffic.
+
+## Standalone browser node
+
+`npm run build` also generates `build/site/`. Publish its contents, including `.nojekyll`, on a trusted HTTPS static host. A subdirectory with a trailing slash works. Keep the repository and data directory outside the site. Preserve the file bytes, JavaScript MIME type and service worker scope. This host serves the client and its corresponding source. It needs no forum HTTP API and exposes no incoming node connections. The first visit requires trust in the site. Use a dedicated origin because scripts under the same origin can access its storage.
+
+Open online once. Under **About Emberbyte**, wait for **Ready to open offline**. The device creates its own author key, keeps a local browser database and queue, and connects to the three relays directly. The host sees visitor IPs. Relays see the device’s IP and public records. Switching networks or shutting down the desktop leaves this device independent. Returning to the foreground resumes subscriptions. Locking the phone or quitting may suspend sync. Pausing closes the app’s relay connections here. Initial loading, new records and sending need their respective services.
+
+[Browsers can evict data](https://webkit.org/blog/14403/updates-to-storage-policy/). Clearing data, private browsing, changing browsers or launching a separately stored Home Screen app may lose or isolate your identity and unsent work. Choose the entry point you intend to keep before posting. Published records remain available wherever other copies survive. Temporary LAN sessions are never auto-migrated. Standalone stores hold up to 20,000 records. Rate limits also apply to file imports and nearby exchange. Split large imports by thread.
 
 ## Configuration
 

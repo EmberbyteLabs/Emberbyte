@@ -66,6 +66,7 @@ public/icon-512.png
 public/maskable-512.png
 scripts/announce.mjs
 scripts/archive.mjs
+scripts/build-device.mjs
 scripts/build-source.mjs
 scripts/build-transport.mjs
 scripts/build-worker.mjs
@@ -85,6 +86,7 @@ shared/release.ts
 shared/threads.ts
 sources.txt
 tests/browser/commons.spec.mjs
+tests/browser/device.spec.mjs
 tests/browser/fixture.mjs
 tests/browser/forum.spec.mjs
 tests/browser/limits.spec.mjs
@@ -127,6 +129,7 @@ web/feed.tsx
 web/hills.svg
 web/local.ts
 web/main.tsx
+web/mode.ts
 web/nearby.css
 web/nearby.tsx
 web/offline.ts

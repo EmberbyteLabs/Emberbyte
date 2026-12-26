@@ -4,9 +4,11 @@ import { QRCodeCanvas } from 'qrcode.react'
 import { nodeInfo, type NodeInfo } from '../shared/network.js'
 import { PUBLIC } from '../shared/forum.js'
 import { invitation } from '../shared/invite.js'
+import { Limited } from '../shared/limits.js'
 import { validAlias, type Entry } from '../shared/events.js'
 import { Software, type useSoftware } from './software'
 import type { Offline } from './offline'
+import { device } from './mode'
 import { exportBundle } from './local'
 import type { Forum } from './useForum'
 import { Avatar, CopyButton, Sheet, useText, type Text } from './ui'
@@ -79,20 +81,26 @@ export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearb
     try {
       const count=await forum.receive(selected)
       setMessage(t('新增 '+count+' 条记录，已略过重复内容。','Added '+count+' records. Duplicates skipped.'))
-    } catch { setMessage(t('导入失败。文件过大、格式错误或签名无效。','Import failed. Check size, format, and signatures.')) }
+    } catch (error) {
+      setMessage(error instanceof Limited
+        ? t('这批记录超过发帖限制。请稍后重试，或分成更小的讨论导入。','Too many new records. Retry later or import smaller threads.')
+        : t('导入失败。请检查空间、文件大小、格式和签名。','Import failed. Check space, size, format and signatures.'))
+    }
     finally { setImporting(false) }
   }
   return <Sheet title={t('节点与同步','Node & sync')} close={close}>
     <div className="stack">
       <div className="info-box">
-        <div className="hrow"><Globe2/><strong>{location.host}</strong><span className="right">{statusName(forum.phase,t)}</span></div>
+        <div className="hrow"><Globe2/><strong>{forum.device?t('本机独立节点','This device'):location.host}</strong><span className="right">{statusName(forum.phase,t)}</span></div>
         <p className="muted">{t('最近同步','Last sync')} · {forum.lastSync ? new Date(forum.lastSync).toLocaleTimeString() : '—'}</p>
         <p>{t('本机记录','Local records')} {forum.records.length} · {t('待同步','Pending')} {forum.pending.size}</p>
         {forum.forumId === PUBLIC ? <>
           <p><strong>{t('公共广场','Public forum')}</strong> · {PUBLIC}</p>
-          <p>{t('在线中继','Online relays')} {forum.info?.relays ? forum.info.relays.online+' / '+forum.info.relays.configured : '—'}
-            {' · '}{t('待中继确认','Unconfirmed')} {forum.info?.relays?.pending ?? '—'}</p>
-          <p className="muted">{t('各安装共享同一广场。公开发言和点赞可被保存，中继能看到节点出口 IP。暂停本页不会停止节点转发。','All installations share this forum. Relays can see the node’s IP and store public posts and reactions. Pausing this page does not stop the node.')}</p>
+          <p>{t('在线中继','Online relays')} {forum.relays ? forum.relays.online+' / '+forum.relays.configured : '—'}
+            {' · '}{t('待中继确认','Unconfirmed')} {forum.relays?.pending ?? '—'}</p>
+          <p className="muted">{forum.device
+            ? t('本机直接同步，无需电脑。中继能看到设备出口 IP 并保存公开互动。锁屏或切到后台可能暂停同步，回来后自动继续。','Syncs directly without a computer. Relays see your IP and may store public actions. Return to the app to resume after locking or switching away.')
+            : t('各安装共享同一广场。公开发言和点赞可被保存，中继能看到节点出口 IP。暂停本页不会停止节点转发。','All installations share this forum. Relays can see the node’s IP and store public posts and reactions. Pausing this page does not stop the node.')}</p>
         </> : <p>{t('本地模式 · 未接入公共广场','Local mode · Public relays off')}</p>}
         {(forum.forumId !== PUBLIC || !!forum.info?.peers.configured) &&
           <p>{t('已连接的远端节点','Connected peers')} {forum.info ? forum.info.peers.online+' / '+forum.info.peers.configured : '—'}</p>}
@@ -123,7 +131,7 @@ export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearb
 export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;close:()=>void}) {
   const t=useText()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const local = location.protocol === 'http:' && ['127.0.0.1','localhost'].includes(location.hostname)
+  const local = !forum.device && location.protocol === 'http:' && ['127.0.0.1','localhost'].includes(location.hostname)
   const [current,setCurrent] = useState<NodeInfo>()
   const [busy,setBusy] = useState(false)
   const [unreachable,setUnreachable] = useState(false)
@@ -151,8 +159,8 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
     } catch { setBlocked(true) }
     finally { setBusy(false) }
   }
-  const start = invitation(state?.invite) ?? invitation(location.origin)
-  const lan = start?.startsWith('http:')
+  const start = device?.base.href ?? invitation(state?.invite) ?? invitation(location.origin)
+  const lan = !device && start?.startsWith('http:')
   const link = start ? start + (postId ? '#/post/'+postId : '') : undefined
   const [failed,setFailed]=useState(false)
   function save() {
@@ -228,18 +236,18 @@ export function AboutPanel({close,offline,software}:{close:()=>void;offline:Offl
       <hr/>
       <h3>Emberbyte · AGPL-3.0-only</h3>
       <p>{t('© 2026 EmberbyteLabs。按 GNU AGPL 第 3 版提供，不附带担保。可从在线节点下载对应源码。','© 2026 EmberbyteLabs. Provided under GNU AGPL v3 only, without warranty. Source is available from this node when online.')}</p>
-      <a href="/emberbyte-source.zip" download>{t('下载此节点的源码（ZIP）','Download this node’s source (ZIP)')}</a>
+      <a href="./emberbyte-source.zip" download>{t('下载此节点的源码（ZIP）','Download this node’s source (ZIP)')}</a>
       <details className="developer-files">
         <summary>{t('通信协议与二次开发','Protocol and developer tools')}</summary>
         <p>{t('源码包里的 protocol 目录包含通信规范、独立客户端和验签样例。也可以单独下载接口文件。','The protocol folder in the source ZIP includes the specification, a standalone client and test vectors. Download individual contracts below.')}</p>
         <div className="hrow">
-          <a href="/openapi.json" download>OpenAPI 3.1</a>
-          <a href="/event.schema.json" download>JSON Schema</a>
+          <a href="./openapi.json" download>OpenAPI 3.1</a>
+          <a href="./event.schema.json" download>JSON Schema</a>
         </div>
       </details>
       <div className="hrow">
-        <a href="/license.txt" target="_blank" rel="noreferrer">{t('许可证','License')}</a>
-        <a href="/THIRD_PARTY.md" target="_blank" rel="noreferrer">{t('第三方声明','Third-party notices')}</a>
+        <a href="./license.txt" target="_blank" rel="noreferrer">{t('许可证','License')}</a>
+        <a href="./THIRD_PARTY.md" target="_blank" rel="noreferrer">{t('第三方声明','Third-party notices')}</a>
         <a href="https://github.com/EmberbyteLabs/Emberbyte" target="_blank" rel="noreferrer">GitHub ↗</a>
       </div>
     </div>

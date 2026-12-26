@@ -4,9 +4,19 @@ import { LOCAL, PUBLIC, type ForumId } from '../shared/forum.js'
 import { checkDraft } from '../shared/limits.js'
 import { localRoom } from '../shared/invite.js'
 import { NetworkError, type NodeInfo } from '../shared/network.js'
+import { device } from './mode.js'
+import type { openDevice } from './device-queue.js'
+import type { startDevice } from './device-relays.js'
 import { enqueue, importBundle, openForum, readAll, syncOnce } from './local.js'
 
-type Session = Awaited<ReturnType<typeof openForum>>
+type Session = Awaited<ReturnType<typeof openForum | typeof openDevice>>
+type Direct = ReturnType<typeof startDevice>
+async function openSession(forumId:ForumId) {
+  if (!device) return openForum(undefined,forumId)
+  if (forumId!==PUBLIC || !window.isSecureContext) throw new Error('Use a trusted HTTPS site')
+  const {openDevice} = await import('./device-queue.js')
+  return openDevice(device.base.pathname,device.endpoints)
+}
 type Phase = 'loading' | 'online' | 'offline' | 'full' | 'paused' | 'limited' | 'expired' | 'error'
 
 export function useForum(forumId: ForumId) {
@@ -14,6 +24,9 @@ export function useForum(forumId: ForumId) {
   const [records, setRecords] = useState<Entry[]>([])
   const [pending, setPending] = useState(new Set<string>())
   const [info, setInfo] = useState<NodeInfo>()
+  const [directState,setDirectState] = useState({configured:device?.endpoints.length ?? 0,online:0,full:false})
+  const direct = useRef<Direct | undefined>(undefined)
+  const reconnect = useRef<(()=>void) | undefined>(undefined)
   const [phase, setPhase] = useState<Phase>('loading')
   const [syncing, setSyncing] = useState(false)
   const [lastSync, setLastSync] = useState<number>()
@@ -45,7 +58,7 @@ export function useForum(forumId: ForumId) {
   useEffect(() => {
     let current: Session | undefined
     alive.current = true
-    openForum(undefined,forumId).then(async opened => {
+    openSession(forumId).then(async opened => {
       if (!alive.current) return opened.db.close()
       current = opened
       await refresh(opened, true)
@@ -60,6 +73,11 @@ export function useForum(forumId: ForumId) {
 
   const sync = useCallback(async () => {
     if (!session || paused) return
+    if (device) {
+      if (direct.current) direct.current.sync()
+      else reconnect.current?.()
+      return
+    }
     const active = () => enabled.current && alive.current
     if (busy.current) { again.current = true; return }
     busy.current = true
@@ -91,6 +109,69 @@ export function useForum(forumId: ForumId) {
 
   useEffect(() => {
     if (!session || paused) return
+    if ('urls' in session) {
+      let active = true
+      let generation = 0
+      const suspend = ()=>{
+        generation++
+        direct.current?.stop()
+        direct.current = undefined
+        setDirectState(prev=>({...prev,online:0}))
+        setPhase('offline')
+      }
+      const resume = async(event?:Event)=>{
+        // A normal pageshow can race the first database open. Avoid a second handshake.
+        if (event?.type==='pageshow' && !(event as PageTransitionEvent).persisted) return
+        suspend()
+        if (document.hidden || !enabled.current || (navigator.onLine===false && event?.type!=='retry')) return
+        setPhase('loading')
+        const id = generation
+        const valid = ()=>active && enabled.current && id===generation
+        try {
+          const {startDevice} = await import('./device-relays.js')
+          if (!valid()) return
+          direct.current = startDevice(session,{
+            status:state=>{
+              if (!valid()) return
+              setDirectState(state)
+              setPhase(state.full ? 'full' : state.online ? 'online' : 'offline')
+              if (state.online) setLastSync(Date.now())
+            },
+            received:added=>{
+              if (!valid()) return
+              setRecords(prev=>merge(prev,added))
+              setLastSync(Date.now())
+              channel.current?.postMessage('updated')
+            },
+            confirmed:()=>{
+              if (!valid()) return
+              setLastSync(Date.now())
+              void refresh(session,false)
+              channel.current?.postMessage('updated')
+            }
+          })
+          void refresh(session,false)
+        } catch { if (valid()) setPhase('offline') }
+      }
+      reconnect.current = ()=>void resume(new Event('retry'))
+      void resume()
+      window.addEventListener('online',resume)
+      window.addEventListener('offline',suspend)
+      window.addEventListener('pagehide',suspend)
+      window.addEventListener('pageshow',resume)
+      document.addEventListener('visibilitychange',resume)
+      return ()=>{
+        active = false
+        reconnect.current = undefined
+        direct.current?.stop()
+        direct.current = undefined
+        window.removeEventListener('online',resume)
+        window.removeEventListener('offline',suspend)
+        window.removeEventListener('pagehide',suspend)
+        window.removeEventListener('pageshow',resume)
+        document.removeEventListener('visibilitychange',resume)
+      }
+    }
     // A phone hotspot can reach its local node even without Internet access.
     // Let the node respond. The browser's network hint alone cannot tell us.
     const run = () => { if (!document.hidden) void sync() }
@@ -105,7 +186,7 @@ export function useForum(forumId: ForumId) {
       window.removeEventListener('offline', run)
       document.removeEventListener('visibilitychange', run)
     }
-  }, [session, paused, sync])
+  }, [session, paused, sync, refresh])
 
   // Refresh a pending public receipt promptly, then return to normal polling.
   useEffect(() => {
@@ -141,6 +222,9 @@ export function useForum(forumId: ForumId) {
   }
 
   return {
+    device:!!device, relays:device
+      ? {...directState,online:paused ? 0 : directState.online,pending:pending.size}
+      : info?.relays,
     forumId, temporary: !!session?.temporary, registered: !!session?.registered, records, pending, alias, who, info, syncing, lastSync, saved, muted,
     phase: paused && session && phase !== 'expired' ? 'paused' as const : phase, paused,
     setNickname, setPaused: (value: boolean) => {
@@ -163,7 +247,7 @@ function toggle(list: string[], value: string) {
 }
 
 export function usePreference<T>(key: string, initial: T, forumId: ForumId = LOCAL) {
-  const storageKey = 'ember:' + (forumId === PUBLIC ? PUBLIC + ':' : '') + (localRoom() ? localRoom() + ':' : '') + key
+  const storageKey = 'ember:' + (device ? 'device:'+device.base.pathname+':' : '') + (forumId === PUBLIC ? PUBLIC + ':' : '') + (localRoom() ? localRoom() + ':' : '') + key
   const [value, setValue] = useState<T>(() => {
     try { return JSON.parse(localStorage.getItem(storageKey) ?? 'null') ?? initial }
     catch { return initial }

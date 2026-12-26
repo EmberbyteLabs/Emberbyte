@@ -34,7 +34,7 @@ export function useOffline() {
     navigator.serviceWorker.addEventListener('controllerchange', activated)
     window.addEventListener('beforeinstallprompt', offer)
     window.addEventListener('appinstalled', installed)
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
       registration = reg
       if (reg.waiting) setWaiting(reg.waiting)
       reg.addEventListener('updatefound', observe)

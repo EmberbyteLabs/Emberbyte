@@ -1,0 +1,6 @@
+// A server outage must never turn a local forum or LAN session into a public client.
+const meta = document.querySelector<HTMLMetaElement>('meta[name="emberbyte-device"]')
+export const device = meta ? {
+  base:new URL('./',location.href),
+  endpoints:meta.content.trim().split(/\s+/)
+} : undefined
