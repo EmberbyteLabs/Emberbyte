@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { sign, type Content, type Entry } from '../shared/events.js'
-import { NetworkError, type NodeInfo } from '../shared/network.js'
+import { type NodeInfo } from '../shared/network.js'
 import { enqueue, importBundle, openForum, readAll, syncOnce } from './local.js'
 
 type Session = Awaited<ReturnType<typeof openForum>>
@@ -18,6 +18,8 @@ export function useForum() {
   const [nickname, setNickname] = usePreference('name', '')
   const [saved, setSaved] = usePreference<string[]>('saved', [])
   const [muted, setMuted] = usePreference<string[]>('muted', [])
+  const enabled = useRef(!paused)
+  enabled.current = !paused
   const channel = useRef<BroadcastChannel | null>(null)
   const refreshId = useRef(0)
   const busy = useRef(false)
@@ -54,22 +56,24 @@ export function useForum() {
 
   const sync = useCallback(async () => {
     if (!session || paused) return
+    const active = () => enabled.current && alive.current
     if (busy.current) { again.current = true; return }
     busy.current = true
     setSyncing(true)
     try {
       do {
         again.current = false
-        const result = await syncOnce(session.db, location.origin)
+        const result = await syncOnce(session.db, location.origin, active)
         setInfo(result.info)
         setLastSync(Date.now())
-        setPhase('online')
-        await refresh(session, result.received > 0)
-        if (result.received) channel.current?.postMessage('updated')
+        setPhase(result.full ? 'full' : 'online')
+        if (result.received) setRecords(prev => merge(prev, result.added))
+        await refresh(session, false)
+        if (result.received || result.sent) channel.current?.postMessage('updated')
         if (result.more) again.current = true
-      } while (again.current && alive.current && localStorage.getItem('ember:offline') !== 'true')
-    } catch (e) {
-      setPhase(e instanceof NetworkError && e.status === 507 ? 'full' : 'offline')
+      } while (again.current && active())
+    } catch {
+      setPhase('offline')
       await refresh(session, true)
     } finally {
       busy.current = false
@@ -122,7 +126,10 @@ export function useForum() {
   return {
     records, pending, alias, who, info, syncing, lastSync, saved, muted,
     phase: paused && session ? 'paused' as const : phase, paused,
-    setNickname, setPaused, publish, receive, sync,
+    setNickname, setPaused: (value: boolean) => {
+      enabled.current = !value
+      setPaused(value)
+    }, publish, receive, sync,
     bookmark: (id: string) => setSaved(prev => toggle(prev, id)),
     mute: (id: string) => setMuted(prev => toggle(prev, id))
   }

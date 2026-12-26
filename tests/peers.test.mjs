@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Store} from '../build/node/store.js'
+import {Store,CapacityError} from '../build/node/store.js'
 import {createNode} from '../build/node/server.js'
 import {exchange, peerOrigins} from '../build/node/peers.js'
 import {sign, newIdentity, batchSize} from '../build/shared/events.js'
@@ -44,4 +44,29 @@ test('A and C never directly connect, B relays posts and brings back replies ove
     assert.deepEqual(threadsOf(events).find(t=>t.post.id===target).replies,[reply])
   }
   await assert.rejects(exchange(b,peer),/Already local/)
+})
+
+test('a peer at capacity still forwards its own records without discarding missing entries', async t => {
+  const local = new Store(':memory:',1)
+  const remote = new Store(':memory:')
+  const server = createNode({store:remote})
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(async () => {
+    server.closeAllConnections()
+    await new Promise(resolve=>server.close(resolve))
+    local.close()
+    remote.close()
+  })
+  const identity = await newIdentity()
+  const post = title => sign(identity,'A',{kind:'post',topic:'help',title,body:'body'})
+  await local.merge([await post('a')])
+  await remote.merge([await post('b')])
+  const peer = 'http://127.0.0.1:'+server.address().port
+  await assert.rejects(exchange(local, peer),CapacityError)
+  assert.equal(local.count,1)
+  assert.equal(remote.count,2)
+  const mark = remote.page(0).events
+  assert.equal(mark[1].title,'a')
+  await assert.rejects(exchange(local, peer),CapacityError)
+  assert.equal(remote.count,2)
 })

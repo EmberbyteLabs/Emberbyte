@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { batchSize, newIdentity, verify, verifyBatch, type Entry, type Identity } from '../shared/events.js'
-import { nodeInfo, pull, push } from '../shared/network.js'
+import { NetworkError, nodeInfo, pull, push } from '../shared/network.js'
 
 interface LocalSchema extends DBSchema {
   keys: { key: string; value: Identity }
@@ -85,28 +85,39 @@ export async function importBundle(db: ForumDB, file: Blob) {
   return enqueue(db, input.events)
 }
 
-export async function syncOnce(db: ForumDB, origin: string) {
+export async function syncOnce(db: ForumDB, origin: string, active = () => true) {
   const info = await nodeInfo(origin)
   let cursor = await db.get('cursors', info.nodeId) ?? 0
   if (cursor > info.count) cursor = 0
-  let received = 0
+  const added: Entry[] = []
+  let sent = 0
+  let full = false
   let more = false
-  for (let n = 0; n < 8; n++) {
-    const batch = await db.getAll('pending', undefined, batchSize)
-    if (batch.length) {
-      await push(origin, info.nodeId, batch)
-      const tx = db.transaction('pending', 'readwrite')
-      for (const event of batch) await tx.store.delete(event.id)
-      await tx.done
+  for (let n = 0; n < 8 && active(); n++) {
+    const batch = full ? [] : await db.getAll('pending', undefined, batchSize)
+    if (batch.length && active()) {
+      try {
+        await push(origin, info.nodeId, batch)
+        const tx = db.transaction('pending', 'readwrite')
+        for (const event of batch) await tx.store.delete(event.id)
+        await tx.done
+        sent += batch.length
+      } catch (err) {
+        // An outbox that cannot drain must not block reading the node.
+        if (!(err instanceof NetworkError) || err.status !== 507) throw err
+        full = true
+      }
     }
-    if (batch.length || cursor < info.count || more) {
+    if ((cursor < info.count || more) && active()) {
       const page = await pull(origin, info.nodeId, cursor)
+      if (page.cursor === cursor && cursor < info.count) throw new Error('Stalled node')
       const verified = await verifyBatch(page.events)
-      received += (await save(db, verified, [info.nodeId, page.cursor])).length
+      added.push(...await save(db, verified, [info.nodeId, page.cursor]))
       cursor = page.cursor
       more = page.more
     }
-    if (!more && batch.length < batchSize) break
+    if (!more && (full || batch.length < batchSize)) break
   }
-  return { info, received, more, cursor }
+  const queued = !full && active() && await db.count('pending') > 0
+  return { info, received: added.length, added, sent, full, more: more || queued, cursor }
 }

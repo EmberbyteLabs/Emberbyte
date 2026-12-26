@@ -1,5 +1,5 @@
-import { nodeInfo, pull, push } from '../shared/network.js'
-import type { Store } from './store.js'
+import { NetworkError, nodeInfo, pull, push } from '../shared/network.js'
+import { CapacityError, type Store } from './store.js'
 
 // Only the node operator can configure remote URLs. Peer-supplied links are never followed.
 export function peerOrigins(setting = '') {
@@ -26,23 +26,36 @@ export async function exchange(store: Store, origin: string) {
   const save = () => store.db.prepare('INSERT OR REPLACE INTO settings VALUES (?, ?)').run(key, JSON.stringify(mark))
   let received = 0
   let sent = 0
+  let incomingFull = false
+  let outgoingFull = false
   // Bound work per round. Only advance a cursor after a successful transaction or receipt.
   for (let i = 0; i < 8; i++) {
-    if (mark.received < info.count) {
+    if (!incomingFull && mark.received < info.count) {
       const page = await pull(origin, info.nodeId, mark.received)
       if (page.cursor === mark.received) throw new Error('Stalled peer')
-      received += (await store.merge(page.events)).added
-      mark.received = page.cursor
-      save()
+      try {
+        received += (await store.merge(page.events)).added
+        mark.received = page.cursor
+        save()
+      } catch (err) {
+        if (!(err instanceof CapacityError)) throw err
+        incomingFull = true
+      }
     }
-    if (mark.sent < store.count) {
+    if (!outgoingFull && mark.sent < store.count) {
       const page = store.page(mark.sent)
-      sent += await push(origin, info.nodeId, page.events)
-      mark.sent = page.cursor
-      save()
+      try {
+        sent += await push(origin, info.nodeId, page.events)
+        mark.sent = page.cursor
+        save()
+      } catch (err) {
+        if (!(err instanceof NetworkError) || err.status !== 507) throw err
+        outgoingFull = true
+      }
     }
-    if (mark.sent >= store.count && mark.received >= info.count) break
+    if ((outgoingFull || mark.sent >= store.count) && (incomingFull || mark.received >= info.count)) break
   }
+  if (incomingFull || outgoingFull) throw new CapacityError('Peer sync incomplete')
   return { received, sent }
 }
 

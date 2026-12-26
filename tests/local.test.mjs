@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {openForum, readAll, enqueue, syncOnce, importBundle, exportBundle} from '../build/web/local.js'
-import {sign} from '../build/shared/events.js'
+import {sign, batchSize} from '../build/shared/events.js'
 import {Store} from '../build/node/store.js'
 import {createNode} from '../build/node/server.js'
 
@@ -59,4 +59,36 @@ test('retry after failed upload preserves queue, publishes once, and syncs into 
   assert.deepEqual(await readAll(b.db),[event])
   assert.equal((await syncOnce(b.db,origin)).received,0)
   assert.equal(store.count,1)
+})
+
+test('a full node remains readable across pages and an interrupted upload stays pending', async t => {
+  const store = new Store(':memory:', batchSize + 1)
+  const sender = await openForum('crowded')
+  const existing = await Promise.all(Array.from({length: batchSize + 1}, (_, i) =>
+    sign(sender.identity, '已有', {...payload,title:'Post '+i})))
+  await store.merge(existing.slice(0,batchSize))
+  await store.merge(existing.slice(batchSize))
+  const local = await sign(sender.identity, '未发', payload)
+  await enqueue(sender.db, [local])
+  const server = createNode({store})
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve))
+  t.after(async () => {
+    server.closeAllConnections()
+    await new Promise(resolve=>server.close(resolve))
+    store.close()
+    sender.db.close()
+  })
+  const origin = 'http://127.0.0.1:'+server.address().port
+  const stopped = await syncOnce(sender.db,origin,()=>false)
+  assert.equal(stopped.sent,0)
+  assert.equal(stopped.received,0)
+  const result = await syncOnce(sender.db,origin)
+  assert.equal(result.full,true)
+  assert.equal(result.received,batchSize+1)
+  assert.equal(result.more,false)
+  assert.deepEqual(await sender.db.getAll('pending'),[local])
+  assert.equal((await readAll(sender.db)).length,batchSize+2)
+  const after = await syncOnce(sender.db,origin)
+  assert.equal(after.received,0)
+  assert.equal(after.full,true)
 })
