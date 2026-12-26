@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Globe2, Send } from 'lucide-react'
 import { topics, type Topic } from '../shared/events.js'
-import { Avatar, Sheet, topicName, useText } from './ui'
+import { Avatar, Sheet, topicName, useText, writeError } from './ui'
 import type { Forum } from './useForum'
 
 export function Composer({forum, initial, close, posted}: {
@@ -12,16 +12,16 @@ export function Composer({forum, initial, close, posted}: {
   const [body, setBody] = useState('')
   const [topic,setTopic] = useState(initial)
   const [busy,setBusy] = useState(false)
-  const [error,setError] = useState(false)
+  const [error,setError] = useState('')
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy || !title.trim() || !body.trim()) return
     setBusy(true)
-    setError(false)
+    setError('')
     try {
       const record = await forum.publish({ kind:'post', topic, title:title.trim(), body:body.trim() })
       posted(record.id)
-    } catch { setError(true) } finally { setBusy(false) }
+    } catch (err) { setError(writeError(err,t)) } finally { setBusy(false) }
   }
   function cancel() {
     if (busy) return
@@ -40,7 +40,7 @@ export function Composer({forum, initial, close, posted}: {
         aria-label={t('正文','Body')} placeholder={t('写下你的见闻、问题或想法…','Share a story, a question, or an idea…')}/>
       <div className="counter">{body.length} / 6000</div>
       <p className="notice"><Globe2/>{t('这是公开帖子，联网同步后其他节点可以保留副本。请勿填写隐私信息。','This post is public. Other nodes can keep copies after sync. Avoid private information.')}</p>
-      {error && <p role="alert">{t('保存失败，请检查输入内容或浏览器存储空间。','Could not save. Check the text and browser storage.')}</p>}
+      {error && <p role="alert">{error}</p>}
       <div className="actions"><button type="button" className="secondary" onClick={cancel}>{t('取消','Cancel')}</button>
         <button className="primary" disabled={!title.trim() || !body.trim() || busy}><Send/>
           {forum.phase==='online' ? t('发布','Publish') : t('保存待同步','Queue post')}</button>
@@ -53,22 +53,22 @@ export function ReplyForm({forum,target}: {forum:Forum;target:string}) {
   const t=useText()
   const [value,setValue]=useState('')
   const [busy,setBusy]=useState(false)
-  const [error,setError]=useState(false)
+  const [error,setError]=useState('')
   async function reply(e:FormEvent) {
     e.preventDefault()
     if (!value.trim() || busy) return
     setBusy(true)
-    setError(false)
+    setError('')
     try {
       await forum.publish({kind:'reply',target,body:value.trim()})
       setValue('')
-    } catch { setError(true) } finally { setBusy(false) }
+    } catch (err) { setError(writeError(err,t)) } finally { setBusy(false) }
   }
   return <form onSubmit={reply} className="reply-form">
     <textarea value={value} onChange={e=>setValue(e.target.value)} rows={3} maxLength={2000} required
       placeholder={t('写下公开回复…','Write a public reply…')} aria-label={t('回复内容','Reply text')}/>
     <div className="actions">
-      {error && <span role="alert">{t('回复保存失败','Unable to save reply')}</span>}
+      {error && <span role="alert">{error}</span>}
       <button className="primary" disabled={busy || !value.trim()}><Send/>
         {forum.phase==='online' ? t('发送回复','Send reply') : t('保存待同步','Queue reply')}</button>
     </div>

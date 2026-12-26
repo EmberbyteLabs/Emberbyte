@@ -55,7 +55,8 @@ test('node API verifies data, paginates without gaps and never returns files out
     signal:AbortSignal.timeout(3000), body:stream, duplex:'half'})
   assert.equal(tooLarge.status,413)
   assert.equal((await fetch(endpoint,{method:'POST',body:'{}'})).status,415)
-  const more = await Promise.all(Array.from({length:batchSize},(_,i)=>make('post '+i)))
+  const more = await Promise.all(Array.from({length:batchSize},async (_,i)=>
+    sign(await newIdentity(),'读者',{kind:'post',topic:'general',title:'post '+i,body:'message '+i})))
   assert.equal((await push(more)).status,200)
   const a = await (await fetch(endpoint)).json()
   assert.equal(a.cursor,batchSize)

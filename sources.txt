@@ -18,6 +18,7 @@ docs/relay.en.png
 docs/relay.zh.png
 index.html
 node/lan.ts
+node/limits.ts
 node/main.ts
 node/peers.ts
 node/server.ts
@@ -38,12 +39,14 @@ scripts/build-worker.mjs
 scripts/package.mjs
 shared/events.ts
 shared/invite.ts
+shared/limits.ts
 shared/network.ts
 shared/portable.ts
 shared/threads.ts
 sources.txt
 tests/browser/fixture.mjs
 tests/browser/forum.spec.mjs
+tests/browser/limits.spec.mjs
 tests/browser/nearby.spec.mjs
 tests/browser/offline.spec.mjs
 tests/browser/relay.spec.mjs
@@ -51,6 +54,7 @@ tests/browser/source.spec.mjs
 tests/browser/update.spec.mjs
 tests/events.test.mjs
 tests/invite.test.mjs
+tests/limits.test.mjs
 tests/local.test.mjs
 tests/node.test.mjs
 tests/peers.test.mjs

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { sign, type Content, type Entry } from '../shared/events.js'
+import { checkDraft } from '../shared/limits.js'
 import { localRoom } from '../shared/invite.js'
 import { type NodeInfo } from '../shared/network.js'
 import { enqueue, importBundle, openForum, readAll, syncOnce } from './local.js'
 
 type Session = Awaited<ReturnType<typeof openForum>>
-type Phase = 'loading' | 'online' | 'offline' | 'full' | 'paused' | 'error'
+type Phase = 'loading' | 'online' | 'offline' | 'full' | 'paused' | 'limited' | 'error'
 
 export function useForum() {
   const [session, setSession] = useState<Session>()
@@ -26,6 +27,7 @@ export function useForum() {
   const busy = useRef(false)
   const again = useRef(false)
   const lastWrite = useRef(0)
+  const retryAt = useRef(0)
   const alive = useRef(true)
   const who = session?.identity.author ?? ''
   const alias = nickname || (who ? 'Ember-' + who.slice(0, 5) : '…')
@@ -64,10 +66,11 @@ export function useForum() {
     try {
       do {
         again.current = false
-        const result = await syncOnce(session.db, location.origin, active)
+        const result = await syncOnce(session.db, location.origin, active, retryAt.current)
+        retryAt.current = result.limitedUntil
         setInfo(result.info)
         setLastSync(Date.now())
-        setPhase(result.full ? 'full' : 'online')
+        setPhase(result.full ? 'full' : result.limitedUntil ? 'limited' : 'online')
         if (result.received) setRecords(prev => merge(prev, result.added))
         await refresh(session, false)
         if (result.received || result.sent) channel.current?.postMessage('updated')
@@ -111,6 +114,7 @@ export function useForum() {
 
   async function publish(content: Content) {
     if (!session) throw new Error('Storage unavailable')
+    checkDraft(records,who,content)
     lastWrite.current = Math.max(Date.now(), lastWrite.current + 1)
     const event = await sign(session.identity, alias, content, lastWrite.current)
     await added(await enqueue(session.db, [event]))

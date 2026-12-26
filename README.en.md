@@ -91,6 +91,10 @@ Post on A. Once [B](http://127.0.0.1:4174) has the post, stop A. Reply on [C](ht
 
 [Node configuration, backups, upgrades and limits](docs/node.en.md) · [Three-node test](tests/browser/relay.spec.mjs) · [Early simulation](docs/demo.html) (download and open locally for an illustration)
 
+## Spam controls
+
+Each signing identity can submit up to 3 posts, 10 replies and 30 reactions per minute. Repeating the same post or the same reply in a thread within two minutes is restricted, even with a different nickname or extra spaces. Nodes also check connection sources and use their own receipt times. Offline records stay queued during cooldown and reading continues.
+
 ## Trust and privacy
 
 | Mechanism | What it does | Limits |

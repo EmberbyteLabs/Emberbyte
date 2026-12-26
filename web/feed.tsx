@@ -3,7 +3,7 @@ import { BadgeCheck, Bookmark, Clock3, Heart, MessageCircle, Share2, UserRoundMi
 import type { Entry, Topic } from '../shared/events.js'
 import type { Thread } from '../shared/threads.js'
 import { ReplyForm } from './compose'
-import { Avatar, CopyButton, Sheet, dateLabel, topicName, useText } from './ui'
+import { Avatar, CopyButton, Sheet, dateLabel, topicName, useText, writeError } from './ui'
 import type { Forum } from './useForum'
 
 type Actions = {
@@ -54,14 +54,14 @@ export function Discussion({ thread, detail, ...actions }: Actions & { thread: T
   const saved = forum.saved.includes(post.id)
   const liked = likes.has(forum.who)
   const [sending, setSending] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState('')
   const link = '#/post/' + post.id
   async function vote() {
     if (sending) return
     setSending(true)
-    setFailed(false)
+    setFailed('')
     try { await forum.publish({kind: liked ? 'unlike' : 'like', target: post.id}) }
-    catch { setFailed(true) } finally { setSending(false) }
+    catch (err) { setFailed(writeError(err,t)) } finally { setSending(false) }
   }
   return <article className={detail ? 'post detail' : 'post'}>
     <Byline {...actions} record={post}/>
@@ -83,7 +83,7 @@ export function Discussion({ thread, detail, ...actions }: Actions & { thread: T
         <Share2/><span>{t('分享','Share')}</span>
       </button>
     </div>
-    {failed && <p role="alert">{t('保存点赞失败，请重试。','Could not save your vote. Try again.')}</p>}
+    {failed && <p role="alert">{failed}</p>}
     {detail && <section className="discussion">
       <h2>{t('回复','Replies')} <span className="muted">{replies.length}</span></h2>
       <ReplyForm forum={forum} target={post.id}/>

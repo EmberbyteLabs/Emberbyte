@@ -64,6 +64,12 @@ Records are encrypted before storage and authenticated against the node ID and r
 
 For read-only diagnostics, visit `/api/v1/info` and `/api/v1/events?after=0`. Cursors are specific to one node. Verify signatures on every record. IDs and counts alone do not prove integrity.
 
+## Rate limits and retries
+
+A connection source may make up to 90 submission requests per minute, with up to 100 new records including at most 36 posts and replies combined. Retransmitting a record ID does not count as a new record. Per-identity limits apply as well. Counters are in memory and reset on restart. Clients behind a reverse proxy may share one source quota. The node ignores client-supplied forwarding addresses.
+
+Excess traffic receives HTTP 429 and `Retry-After`. The browser retains unacknowledged records. Batches can drain gradually without duplicating confirmed events. Multiple identities and independent network sources can still coordinate spam. These limits alone are insufficient for an open public deployment.
+
 ## Maintainers
 
 When adding source files or build inputs, list them in [sources.txt](../sources.txt), review for personal information and run `npm run bundle`. Live nodes serve the build’s source at `/emberbyte-source.zip`, and notices at `/license.txt` and `/THIRD_PARTY.md`. Modified deployments should offer their own corresponding source. The archive cannot authenticate a first visit to an untrusted site.

@@ -10,7 +10,7 @@ import { Avatar, CopyButton, Sheet, useText, type Text } from './ui'
 
 export function statusName(phase: Forum['phase'], t:Text) {
   return ({
-    online:t('已连接','Online'), offline:t('离线','Offline'), loading:t('连接中','Connecting'),
+    limited:t('发送限速中','Rate limited'), online:t('已连接','Online'), offline:t('离线','Offline'), loading:t('连接中','Connecting'),
     paused:t('已暂停','Paused'), error:t('存储不可用','Storage unavailable'), full:t('节点已满','Node full')
   })[phase]
 }

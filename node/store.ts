@@ -1,5 +1,6 @@
 import { randomUUID, type KeyObject } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { Ingress } from './limits.js'
 import { storageKey, seal, unseal } from './storage-key.js'
 import { batchSize, verifyBatch, type Entry } from '../shared/events.js'
 
@@ -7,6 +8,7 @@ export class CapacityError extends Error {}
 
 /** Append-only. Local row numbers are pagination cursors, not global event IDs. */
 export class Store {
+  readonly ingress = new Ingress()
   readonly id: string
   readonly db: DatabaseSync
 
@@ -49,11 +51,13 @@ export class Store {
     return { nodeId: this.id, cursor: after + events.length, more: rows.length > batchSize, events }
   }
 
-  async merge(input: unknown) {
+  async merge(input: unknown, source?: string) {
     const events = await verifyBatch(input)
     const insert = this.db.prepare('INSERT INTO events(id, data) VALUES (?, ?) ON CONFLICT(id) DO NOTHING')
     this.db.exec('BEGIN IMMEDIATE')
     try {
+      const find = this.db.prepare('SELECT 1 FROM events WHERE id=?')
+      const commitLimits = source ? this.ingress.plan(source,events,id=>!!find.get(id)) : undefined
       let added = 0
       for (const event of events) {
         const sealed = seal(this.key, this.id, event.id, JSON.stringify(event))
@@ -61,6 +65,7 @@ export class Store {
       }
       if (added && this.count > this.maxEntries) throw new CapacityError('Node full')
       this.db.exec('COMMIT')
+      commitLimits?.()
       return { nodeId: this.id, added }
     } catch (err) {
       this.db.exec('ROLLBACK')

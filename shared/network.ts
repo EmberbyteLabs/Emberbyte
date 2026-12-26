@@ -1,3 +1,4 @@
+import { Limited } from './limits.js'
 import { batchSize, type Entry } from './events.js'
 
 export interface NodeInfo {
@@ -29,6 +30,11 @@ async function request(origin: string, path: string, events?: Entry[]) {
     })
     if (!response.ok || !response.body) {
       await response.body?.cancel()
+      if (response.status === 429) {
+        const seconds = Number(response.headers.get('retry-after'))
+        const prefix = Number(response.headers.get('emberbyte-retry-prefix'))
+        throw new Limited(Number.isSafeInteger(seconds) && seconds > 0 ? Math.min(seconds,300) : 60,prefix)
+      }
       throw new NetworkError(response.status)
     }
     const reader = response.body.getReader()

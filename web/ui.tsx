@@ -1,11 +1,17 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { Check, Copy, X } from 'lucide-react'
+import { Limited } from '../shared/limits.js'
 import type { Topic } from '../shared/events.js'
 import { useState } from 'react'
 
 export type Text = (zh:string, en:string) => string
 export const Language = createContext<Text>((zh) => zh)
 export const useText = () => useContext(Language)
+export function writeError(error:unknown,t:Text) {
+  if (!(error instanceof Limited)) return t('保存失败，请检查内容和存储空间。','Could not save. Check the text and storage.')
+  if (error.duplicate) return t('内容和刚才重复，暂未发送。','You just sent this message. Duplicate skipped.')
+  return t('操作太频繁，请在 '+error.seconds+' 秒后重试。','Slow down. Try again in '+error.seconds+' seconds.')
+}
 export function topicName(key: Topic, t: Text) {
   return {
     general: t('闲谈', 'Lounge'), community: t('邻里', 'Community'),

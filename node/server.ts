@@ -1,4 +1,5 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
+import { Limited } from '../shared/limits.js'
 import { CapacityError, type Store } from './store.js'
 
 export type AppHandler = (path: string, res: ServerResponse) => void
@@ -60,9 +61,11 @@ export function createHandler({store, serveApp, peers, invite, allow}: ServerOpt
           req.resume()
           return json(res, 415, {error:'json_required'})
         }
+        const source = req.socket.remoteAddress || 'unknown'
+        store.ingress.request(source)
         const input = await readBody(req)
         try {
-          return json(res, 200, await store.merge(input?.events))
+          return json(res, 200, await store.merge(input?.events, source))
         } catch (err) {
           if (err instanceof CapacityError) return json(res, 507, {error: 'node_full'})
           if (err instanceof Error && err.message.startsWith('Invalid ')) {
@@ -75,6 +78,12 @@ export function createHandler({store, serveApp, peers, invite, allow}: ServerOpt
       json(res, 404, {error:'not_found'})
     } catch (err) {
       if (res.headersSent || res.destroyed) return
+      if (err instanceof Limited) {
+        req.resume()
+        res.setHeader('Retry-After',String(err.seconds))
+        res.setHeader('Emberbyte-Retry-Prefix',String(err.prefix))
+        return json(res,429,{error:err.duplicate ? 'duplicate_message' : 'slow_down'})
+      }
       if (err instanceof TooLarge) {
         req.resume()
         return json(res, 413, {error: 'too_large'})
