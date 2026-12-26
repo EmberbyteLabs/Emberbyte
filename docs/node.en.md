@@ -101,12 +101,12 @@ Public nodes subscribe to NIP-01 kind `8078` separately from discussions. Only w
 
 ## Automatic updates
 
-**Off by default, for public nodes only.** Version 0.2.0 can show an update notice. Install 0.3.0 manually once. Stop the previous node, [back up the entire data directory and any external key](#backup-and-recovery), verify the package and extract it to a new folder. Reuse the original configuration, especially the absolute `EMBER_DATA` path, external key path and browser origin including the port. Never let two nodes operate on one database concurrently.
+**Off by default, for public nodes only.** Version 0.2.0 can show an update notice. Install 0.4.0 manually when upgrading from 0.2.0. Automatic updates are supported starting with 0.3.0. Stop the previous node, [back up the entire data directory and any external key](#backup-and-recovery), verify the package and extract it to a new folder. Reuse the original configuration, especially the absolute `EMBER_DATA` path, external key path and browser origin including the port. Never let two nodes operate on one database concurrently.
 
 1. Use a desktop launcher, `npm start` or `npm run share`. On the loopback page, choose **Avatar → About Emberbyte → Automatic node updates** and confirm once. Turn it off any time. Consent belongs to that data directory. Phones, LAN visitors and forwarded requests cannot use this switch.
 2. For TLS, proxy deployments, explicit peers or headless nodes, use the commands below on the node itself. Set the same `EMBER_DATA` for each command as for startup. Build first when using source. Running `build/node/main.js` directly bypasses the updater.
 3. A running node prefers verified local copies and gives configured peers about 15 seconds before it may use official GitHub Releases. GitHub may see the node IP. Failed downloads are retried. With automatic updates off, notices, peer caching and manual downloads still work.
-4. The launcher independently checks the publisher, expiration, version, size, SHA-256 and ZIP paths. It tests a temporary node on loopback without connecting to relays. Only after that passes does it drain the old node, snapshot public SQLite files and check identity, record progress and the original port. Expect a brief restart. Reissue Wi-Fi invitations and reload the web interface.
+4. The launcher independently checks the publisher, expiration, version, size, SHA-256 and ZIP paths. It tests a temporary node on loopback without connecting to relays. Only after that passes does it drain the old node, snapshot public SQLite files and check identity, record progress and the original port. Expect a brief restart. Reissue temporary Wi-Fi invitations and reload the web interface. The long-term HTTPS address is unaffected.
 
 ```sh
 npm run updates -- status

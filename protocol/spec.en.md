@@ -2,7 +2,7 @@
 
 [Developer guide](README.en.md) · [中文](spec.md) · [OpenAPI 3.1](openapi.json) · [Event schema](event.schema.json) · [Vectors](vectors.json)
 
-This document describes the wire formats implemented by Emberbyte 0.3.0. Public records interoperate with 0.2.0. **For a reader, implement sections 1–3. For a writer, add local signing and a durable submission queue.** Forum participation requires no publisher approval, global account, central directory or blockchain consensus. Replicas may differ. Nodes with the same verified events can reconstruct the same discussions.
+This document describes the wire formats implemented by Emberbyte 0.4.0. Public records interoperate with 0.2.0 and 0.3.0. **For a reader, implement sections 1–3. For a writer, add local signing and a durable submission queue.** Forum participation requires no publisher approval, global account, central directory or blockchain consensus. Replicas may differ. Nodes with the same verified events can reconstruct the same discussions.
 
 ![One successful path from the author to a second device](../figures/forum-sync-en.png)
 

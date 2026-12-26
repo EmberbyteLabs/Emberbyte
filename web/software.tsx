@@ -38,7 +38,7 @@ function AutoControl({current,owner,onChange}:{current:AutoStatus;owner:string;o
   async function toggle() {
     if (changing) return
     const allow=!current.enabled
-    if (allow && !confirm(t('允许这台节点自动下载并安装已签名的正式版本？必要时会连接 GitHub。升级会短暂重启，旧的扫码邀请会失效。','Automatically download and install signed releases on this node? GitHub may be contacted. A brief restart invalidates existing Wi-Fi invitations.'))) return
+    if (allow && !confirm(t('允许这台节点自动下载并安装已签名的正式版本？必要时会连接 GitHub。升级会短暂重启，临时局域网邀请会失效，长期码仍有效。','Automatically download and install signed releases on this node? GitHub may be contacted. Restarting expires temporary Wi-Fi invitations. The long-term code stays valid.'))) return
     setChanging(true)
     setError(false)
     try {

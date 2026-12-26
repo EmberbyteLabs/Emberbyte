@@ -1,5 +1,5 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
-import { spawn } from 'node:child_process'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
+import { spawn, execFileSync } from 'node:child_process'
 import { join,dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -31,6 +31,17 @@ async function install(label) {
   }
   const cwd = join(base,'Emberbyte-'+version)
   assert.equal(existsSync(join(cwd,'node_modules')),false)
+  if (label==='first') {
+    execFileSync(process.execPath,['scripts/build-device.mjs'],{cwd,env:{}})
+    const paths = folder=>readdirSync(folder,{recursive:true}).sort()
+    const generated = join(cwd,'build/site')
+    assert.deepEqual(paths(generated),paths('build/site'))
+    for (const name of paths(generated)) {
+      if (name!=='assets') assert.ok(readFileSync(join(generated,name)).equals(readFileSync(join('build/site',name))),name)
+    }
+    assert.ok(!existsSync(join(cwd,'node_modules')))
+    console.log('A clean ZIP reproduced the static device site byte-for-byte.')
+  }
   // Deliberately leave EMBER_NETWORK and EMBER_PEERS unset. Only the test transport changes.
   const job = spawn(process.execPath,['--experimental-sqlite','build/node/launcher.js','--desktop'],{
     cwd,env:{PORT:'0',EMBER_RELAYS:remote.url},stdio:['ignore','pipe','inherit']
