@@ -96,6 +96,7 @@ tests/browser/source.spec.mjs
 tests/browser/update.spec.mjs
 tests/browser/updates-owner.spec.mjs
 tests/desktop.test.mjs
+tests/device-relays.test.mjs
 tests/device.test.mjs
 tests/distribution.test.mjs
 tests/events.test.mjs
@@ -120,6 +121,7 @@ vite.config.mjs
 web/App.tsx
 web/compose.tsx
 web/device-queue.ts
+web/device-relays.ts
 web/discussion.css
 web/feed.tsx
 web/hills.svg

@@ -147,6 +147,10 @@ Keep the original `content` string while verifying the outer ID and signature. T
 
 [Peer replication](../node/peers.ts) · [Envelope](../shared/envelope.ts) · [Relay transport](../node/relays.ts) · [Outbox](../node/outbox.ts) · [Isolated test relay](../tests/relay.mjs)
 
+### Direct browser subscription
+
+The static client exchanges kind 8077 with build-time relays only. It needs no desktop proxy and exposes no inbound HTTP API. EOSE signals a working subscription. A separate checkpoint per relay advances when catch-up completes. Reconnects overlap five minutes and deduplicate by inner ID. Rejection, disconnection, an unmatched receipt or an echo alone leave a submission pending. Browsers do not expose WebSocket ping. Once a minute a temporary subscription with a limit of one checks liveness. Close it on EOSE and reconnect on timeout.
+
 ### Persistent queue for a standalone browser node
 
 Tabs in one browser profile at the same origin and application path share a device key and IndexedDB queue. Temporary LAN rooms and desktop clients have separate stores. A single transaction records the signed action, outstanding receipt, per-relay deliveries and rate reservations. Arrival-time limits, duplicates and the 20,000-record ceiling apply before commit. A rejected batch makes no changes. Receiving a relay copy never schedules a broadcast.
