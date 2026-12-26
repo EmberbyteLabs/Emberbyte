@@ -7,6 +7,7 @@ import { PUBLIC, type ForumId } from '../shared/forum.js'
 import { topics, type Entry, type Topic } from '../shared/events.js'
 import { ranked, threadsOf } from '../shared/threads.js'
 import logo from '../assets/emberbyte.png'
+import { publicSite } from './mode'
 import { useSoftware } from './software'
 import { useOffline } from './offline'
 import { useForum, usePreference } from './useForum'
@@ -139,7 +140,10 @@ export function App({forumId}: {forumId: ForumId}) {
       {offline.update && <button className="banner" onClick={() => {
         if (confirm(t('更新需要重新加载，未发送的草稿会丢失。继续？', 'Reload to update? Unsent drafts will be lost.'))) offline.update?.()
       }}><RefreshCw/>{t('新版本已就绪，点击更新','Update ready. Reload now')}<ChevronRight className="right"/></button>}
-      {forum.temporary && !welcomed && <div className="lan-notice" role="status">
+      {forum.temporary && shared && (forum.phase==='expired'||forum.phase==='offline') ?
+        <a className="banner" href={publicSite} rel="noreferrer" target="_blank">
+          {t('打开独立版，离开局域网也能使用。临时身份与待发记录留在此页。','Open the standalone app on any network. Your temporary identity and queue stay here.')}<ChevronRight/>
+        </a> : forum.temporary && !welcomed && <div className="lan-notice" role="status">
         <span>{t('局域网临时身份','Temporary LAN identity')}</span> · {t('HTTP 未加密，仅发布公开内容','Unencrypted HTTP. Public posts only.')}
         <button className="icon right" aria-label={t('收起提示','Dismiss')} onClick={()=>setWelcomed(true)}><X/></button>
       </div>}

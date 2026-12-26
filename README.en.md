@@ -16,7 +16,7 @@ We built Emberbyte to resist censorship through network firewalls and the arbitr
 
 Emberbyte is a decentralized forum run by its community. You can post from your phone, save a copy on a home computer or exchange posts with someone nearby. If the original site goes offline, anyone with a copy can keep the conversation going.
 
-**Every installation joins the same public forum.** Each computer stores a replica and connects to three independent public relays. There is no server address to enter. New readers can see retained discussions, and replies and votes travel back. Offline posts are queued for reconnection. Older local records stay separate.
+**Every installation joins the same public forum.** Each phone or computer stores its own replica and connects to three independent public relays. There is no server address to enter. New readers can see retained discussions, and replies and votes travel back. Offline posts are queued for reconnection. Older local records stay separate.
 
 <details>
 <summary>Preview the forum on mobile and desktop</summary>
@@ -32,16 +32,26 @@ The screenshots show fictional posts. Your feed depends on which records have re
 
 ## Scan to join
 
-Already have a QR code? Connect to the same Wi-Fi or hotspot, scan with your phone’s camera, open the link and tap **+ Post**. Local access needs no installation, email, password or internet connection. Cross-network sync needs the computer to reach a relay.
+<p align="center">
+  <a href="https://emberbytelabs.github.io/Emberbyte/"><img src="docs/join.png" width="222" alt="Scan with your phone to join the Emberbyte public forum"></a><br>
+  <strong><a href="https://emberbytelabs.github.io/Emberbyte/">Open the public forum</a></strong>
+</p>
 
-**Inviting people nearby?** [Start the forum](#quick-start) on your computer first.
+Use your phone camera or follow the link above. **Your phone is a node. The computer can be off.** Connect to the Internet for the first visit. No email or password is required. If you want a Home Screen app, [install it](#install-on-a-phone) before posting.
 
-1. Open the [local forum](http://127.0.0.1:4173/) and choose **Invite → Start Wi-Fi sharing**.
-2. Show or save the code. Keep the computer running. A phone loads about 126 KiB of web assets from it on a first visit to an empty feed. If the link won’t open, check whether your guest Wi-Fi or hotspot isolates devices.
-3. Select **Stop Wi-Fi sharing** to revoke the code. A new session gets a fresh code. Downloaded copies remain on phones. An old tab’s outbox stays separate from the next session.
+1. Your computer and phone create separate identities. Open **My identity** from the avatar menu to compare public keys or choose distinct names.
+2. Tap **+ Post**. Another device on the public forum can read the synchronized thread, reply and like it. **Invite** shares the long-term address. Each discussion also has its own link.
+3. Wait for **Ready to open offline** in **About Emberbyte**. You can now read and write offline. Locking the phone or switching apps may pause sync. Returning to the app with a reachable relay resumes delivery.
 
 > [!IMPORTANT]
-> **Posts are public on the Internet by default.** Stopping Wi-Fi sharing only closes the invitation. Use a trusted network. Anyone on the subnet with the code can read, post and reshare the link. Local HTTP is unencrypted and cannot prevent eavesdropping or page substitution. Each phone gets a temporary identity for that tab session. For a persistent identity, see [Install on a phone](#install-on-a-phone).
+> **Posts, replies and likes are public and may be stored indefinitely.** GitHub Pages distributes the static app and sees visitor IPs. Relays see each connecting device’s IP. The QR code contains only a URL. First use and web updates require trust in the host. Temporary LAN identities, drafts and queued actions do not migrate automatically.
+
+<details>
+<summary>Load a temporary copy from a nearby computer without Internet access</summary>
+
+On a trusted shared Wi-Fi network or hotspot, [start a computer node](#quick-start). Select **Invite → Temporary Wi-Fi sharing → Start Wi-Fi sharing**. Local mode shows the switch directly. Keep the computer on while sharing. HTTP is unencrypted. Anyone on the subnet with the code can read and post. Public-mode posts can still reach the Internet. Stopping sharing or restarting the node expires the temporary code. Use the long-term link above to run independently.
+
+</details>
 
 ## Quick start
 
@@ -81,14 +91,12 @@ The web server listens on loopback by default. The node makes outbound connectio
 
 ## Install on a phone
 
-For a persistent identity and offline installation, use a **reachable HTTPS address with a certificate your phone trusts**. On a phone, `127.0.0.1` points to the phone itself. Operators can serve HTTPS directly or use a reverse proxy. See the [deployment and backup guide](docs/node.en.md).
-
-Open the avatar menu, choose **About Emberbyte** and wait for **Ready to open offline**.
+Open the [standalone app](https://emberbytelabs.github.io/Emberbyte/) on your phone. No server setup is needed. You can also [host the static site yourself](docs/node.en.md#standalone-browser-node).
 
 - **iPhone** · In Safari’s share menu, select **Add to Home Screen**.
 - **Android** · In Chrome, choose **Install app** or **Add to Home screen**. [Installation guide](https://web.dev/learn/pwa/installation/)
 
-**Invite** shares the forum address. A post’s share button lets you copy a discussion link or export a thread. URL QR codes cannot authenticate the app.
+Launch from the Home Screen once and check **About Emberbyte → Ready to open offline**. Keep using the same app. Some systems separate Home Screen and browser storage, so switching may create a second identity. Private browsing, clearing site data and storage eviction can lose your identity and unsent work.
 
 ## Exchange posts without the original site
 
@@ -144,7 +152,7 @@ Each signing identity can submit up to **3 posts, 10 replies and 30 reactions** 
 | --- | --- | --- |
 | Signed records | The browser signs posts, replies, likes and unlikes with Ed25519. Nodes and readers validate them independently and deduplicate by SHA-256 content ID. | A signature cannot prove a statement true. Names can overlap and activities under one key can be linked. |
 | HTTPS and loopback identity | IndexedDB holds a non-exportable private key, records and the outbox. The private key is never uploaded by the app. | Clearing site data loses the identity and unsent records. Another browser, origin or storage context may create another identity. A malicious web app can still request signatures. |
-| Node storage | SQLite record bodies are encrypted with a separate AES-256-GCM node key. | IDs, counts and some metadata remain visible. Anyone with both the key and database can read the records. The public API and exports are readable. |
+| Computer node storage | SQLite record bodies are encrypted with a separate AES-256-GCM node key. | IDs, counts and some metadata remain visible. Anyone with both the key and database can read the records. The public API and exports are readable. |
 | Local ranking | Each device counts distinct likes once and distinct repliers twice, with time decay. | Repeated replies and self-interactions add no weight. A person can still create multiple identities. |
 | Updates | Nodes and browsers verify the publisher signature, version, size and SHA-256. The service worker checks a complete set of web assets. | First use and web updates require a trusted origin. A single publisher controls the signing key. |
 

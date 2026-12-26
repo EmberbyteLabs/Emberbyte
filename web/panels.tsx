@@ -8,14 +8,14 @@ import { Limited } from '../shared/limits.js'
 import { validAlias, type Entry } from '../shared/events.js'
 import { Software, type useSoftware } from './software'
 import type { Offline } from './offline'
-import { device } from './mode'
+import { device, publicSite } from './mode'
 import { exportBundle } from './local'
 import type { Forum } from './useForum'
 import { Avatar, CopyButton, Sheet, useText, type Text } from './ui'
 
 export function statusName(phase: Forum['phase'], t:Text) {
   return ({
-    expired:t('邀请码已失效，请重新扫码','Invitation expired. Scan again.'),
+    expired:t('临时分享已结束','Temporary sharing ended'),
     limited:t('发送限速中','Rate limited'), online:t('已连接','Online'), offline:t('离线','Offline'), loading:t('连接中','Connecting'),
     paused:t('已暂停','Paused'), error:t('存储不可用','Storage unavailable'), full:t('节点已满','Node full')
   })[phase]
@@ -131,7 +131,10 @@ export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearb
 export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;close:()=>void}) {
   const t=useText()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const local = !forum.device && location.protocol === 'http:' && ['127.0.0.1','localhost'].includes(location.hostname)
+  const [viaNode,setViaNode] = useState(false)
+  const permanent = forum.forumId===PUBLIC && !viaNode
+  const desktop = !forum.device && location.protocol==='http:' && ['127.0.0.1','localhost'].includes(location.hostname)
+  const local = desktop && !permanent
   const [current,setCurrent] = useState<NodeInfo>()
   const [busy,setBusy] = useState(false)
   const [unreachable,setUnreachable] = useState(false)
@@ -159,7 +162,7 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
     } catch { setBlocked(true) }
     finally { setBusy(false) }
   }
-  const start = device?.base.href ?? invitation(state?.invite) ?? invitation(location.origin)
+  const start = permanent ? device?.base.href ?? publicSite : invitation(state?.invite) ?? invitation(location.origin)
   const lan = !device && start?.startsWith('http:')
   const link = start ? start + (postId ? '#/post/'+postId : '') : undefined
   const [failed,setFailed]=useState(false)
@@ -173,22 +176,30 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
   }
   return <Sheet title={postId?t('分享讨论','Share thread'):t('扫码加入论坛','Join by camera')} close={close}>
     <div className="stack">
-      {forum.temporary && (forum.phase==='expired' || forum.phase==='offline') ?
+      {!permanent && forum.temporary && (forum.phase==='expired' || forum.phase==='offline') ?
         <p role="alert">{t('请连接原来的 Wi-Fi，重新扫描电脑上的二维码。','Join the original Wi-Fi and scan the current code on the computer.')}</p>
-      : unreachable ? <p role="alert">{t('本机节点未连接，请启动后重试。','Start the local node and try again.')}</p>
+      : !permanent && unreachable ? <p role="alert">{t('本机节点未连接，请启动后重试。','Start the local node and try again.')}</p>
       : busy || (local && !current) ? <p role="status">{t('正在检查分享状态…','Checking sharing…')}</p>
       : link ? <>
         <div className="join-code">
           <QRCodeCanvas ref={canvas} value={link} size={640} level="M" marginSize={4}
             aria-label={t('论坛网址二维码','Forum URL QR code')}/>
-          <strong>{t('打开手机相机扫一扫','Scan with your phone camera')}</strong>
-          <p className="muted">{t('免安装，免登录，直接发言','No install or login. Start posting.')}</p>
+          <strong>{permanent ? t('手机可独立使用','Your phone is a node')
+            : t('打开手机相机扫一扫','Scan with your phone camera')}</strong>
+          <p className="muted">{permanent
+            ? t('首次打开需要联网，无需和电脑连同一 Wi-Fi。','Open online once. No shared Wi-Fi required.')
+            : t('免安装，免登录，直接发言','No install or login. Start posting.')}</p>
         </div>
-        {forum.forumId === PUBLIC && <p>{t('扫码加入公共广场，发言会同步到互联网。','Scan to join the public forum. Posts sync to the Internet.')}</p>}
-        <p className="notice"><QrCode/>{lan
-          ? t('请连接同一个 Wi-Fi 或热点。持码者可以读写此论坛，停止分享后失效。HTTP 未加密。','Use the same Wi-Fi or hotspot. Anyone with this code can read and post while sharing is active. HTTP is unencrypted.')
-          : t('确认网址可信后打开。','Check the website before opening.')}</p>
-        <code className="join-host">{new URL(link).host}</code>
+        {permanent ? <>
+          <a className="join-host" href={link} target="_blank" rel="noreferrer">{new URL(link).host+new URL(link).pathname}</a>
+          <p className="muted join-privacy">{t('发言公开。网站和中继能看到访问 IP。','Posts are public. The site and relays see visitor IPs.')}</p>
+        </> : <>
+          {forum.forumId === PUBLIC && <p>{t('扫码加入公共广场，发言会同步到互联网。','Scan to join the public forum. Posts sync to the Internet.')}</p>}
+          <p className="notice"><QrCode/>{lan
+            ? t('请连接同一个 Wi-Fi 或热点。持码者可以读写此论坛，停止分享后失效。HTTP 未加密。','Use the same Wi-Fi or hotspot. Anyone with this code can read and post while sharing is active. HTTP is unencrypted.')
+            : t('确认网址可信后打开。','Check the website before opening.')}</p>
+          <code className="join-host">{new URL(link).host}</code>
+        </>}
         <div className="hrow">
           <CopyButton label={t('复制链接','Copy link')} value={link}/>
           <button className="primary" onClick={save}><FileDown/>{t('保存二维码','Save QR')}</button>
@@ -206,8 +217,16 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
         <code>npm run share</code>
         <p className="muted">{t('也可把节点部署在受信任的 HTTPS 地址。','A trusted HTTPS deployment also supports invitations.')}</p>
       </>}
+      {forum.forumId===PUBLIC && !forum.device && !forum.temporary && <button className="minor" disabled={busy} onClick={()=>{
+        setViaNode(value=>!value)
+        setBlocked(false)
+        setUnreachable(false)
+      }}>{viaNode ? t('返回长期二维码','Back to permanent QR')
+        : desktop && !invitation(forum.info?.invite)?.startsWith('https:')
+          ? t('临时局域网分享','Temporary Wi-Fi sharing')
+          : t('分享此节点的入口','Share this node instead')}</button>}
       {blocked && <p role="alert">{t('切换失败。请检查 Wi-Fi 连接，多网卡时可设置 EMBER_LAN_IP 后重启。','Could not switch sharing. Check Wi-Fi or set EMBER_LAN_IP and restart if using several adapters.')}</p>}
-      {postId && forum.pending.has(postId) && <p className="muted">{t('这篇帖子还未同步到节点。','This post is still waiting for sync.')}</p>}
+      {postId && forum.pending.has(postId) && <p className="muted">{t('这篇帖子还在等待同步。','This post is still waiting for sync.')}</p>}
       {postId && <button className="secondary" onClick={()=>{
         try { exportRecords(forum.records.filter(e=>e.id===postId || (e.kind!=='post' && e.target===postId))) }
         catch { setFailed(true) }

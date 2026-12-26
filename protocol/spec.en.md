@@ -169,7 +169,9 @@ These are reference display rules. Clients can implement their own ranking, filt
 
 ### Camera invitations
 
-An ordinary camera code carries a reachable HTTPS root URL or `http://private-IPv4:port/join/secret`. Encode 24 random bytes as 32 unpadded base64url characters. Use HTTP only on a trusted subnet. Scanning a page URL cannot authenticate the JavaScript delivered on first use.
+The public invitation carries the static app’s HTTPS directory URL with its trailing slash. Append `#/post/{id}` for a thread. Never include device identities, cookies, session tokens, relay configuration or query strings. The phone can join without reaching a desktop HTTP API. Each new browser environment creates a separate identity.
+
+An explicit node invitation can use the node’s HTTPS root URL or `http://private-IPv4:port/join/secret`. Encode 24 random bytes as 32 unpadded base64url characters. Use HTTP only on a trusted subnet. Scanning a page URL cannot authenticate the JavaScript delivered on first use.
 
 The LAN listener checks the subnet, Host and any Origin. Successful `GET /join/{secret}` returns 303 with a session cookie `emberbyte_PORT=secret` (`Path=/`, `SameSite=Lax`, `HttpOnly`) and redirects to `/?room=roomId`. Encode 12 random bytes as a 16-character room ID. Include both the cookie and `X-Emberbyte-Room` on API calls. After sharing ends or the node restarts, scan again. Never drain the old queue into a new room. This controls entry only. Public posts still propagate.
 

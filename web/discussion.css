@@ -72,7 +72,9 @@ body:has(dialog[open]) { overflow: hidden }
 .join-code canvas { display: block; width: min(100%, 270px) !important; height: auto !important; margin: 0 auto 6px }
 .join-code strong { font-size: 17px }
 .join-code .muted { margin-top: 5px }
-.join-host { color: var(--dim); text-align: center }
+.join-host { color: var(--dim); text-align: center; overflow-wrap: anywhere }
+a.join-host { color: var(--strong); font-size: 14px }
+.join-privacy { text-align: center; margin-top: -10px }
 .compose input { font-size: 18px; font-weight: 600 }
 .counter { font-size: 12px; align-self: flex-end; margin: -11px 2px -6px }
 .actions { justify-content: flex-end; flex-wrap: wrap; gap: 11px }

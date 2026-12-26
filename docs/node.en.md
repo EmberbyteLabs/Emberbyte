@@ -38,11 +38,13 @@ Run concurrent nodes with separate data directories. Keep databases, keys, TLS p
 
 ## Camera invitations
 
-The desktop launchers and `npm start` offer a sharing switch on the local page. Select **Invite** → **Start Wi-Fi sharing**, or use `npm run share` to open a second listener on one private IPv4 address at the same port as loopback. Use a fixed port without public URLs, TLS or explicit HTTP peers. Public relays still work. If multiple adapters exist, set `EMBER_LAN_IP` to the private IPv4 address of your Wi-Fi adapter. This changes no firewall settings and creates no internet tunnel.
+The public forum shares the [standalone app](https://emberbytelabs.github.io/Emberbyte/) by default. The URL contains no session token. Self-hosted static clients share their own HTTPS directory. The following temporary mode needs the host computer to stay on.
+
+The desktop launchers and `npm start` offer a sharing switch on the local page. Select **Invite → Temporary Wi-Fi sharing → Start Wi-Fi sharing**, or use `npm run share` to open a second listener on one private IPv4 address at the same port as loopback. Use a fixed port without public URLs, TLS or explicit HTTP peers. Public relays still work. If multiple adapters exist, set `EMBER_LAN_IP` to the private IPv4 address of your Wi-Fi adapter. This changes no firewall settings and creates no internet tunnel.
 
 Each sharing session generates a new random link. Only the local page can turn sharing on or off. Stopping closes the LAN listener and leaves the local forum running. Joining sets an HttpOnly session cookie for this sharing session. Stopping sharing or restarting the node invalidates the previous link and session. Anyone on the same subnet with the link can join. HTTP cannot protect against interception or modification. Use this only for public discussions on a trusted network.
 
-A persistent HTTPS node uses its HTTPS origin by default. Set `EMBER_PUBLIC_URL=https://forum.example.org` to show the reverse proxy’s QR code on a local dashboard. Only root origins are supported. Ensure the address already routes to your node. Setting the variable does not create a public endpoint.
+Select **Share this node instead** for the current HTTPS node’s origin. Set `EMBER_PUBLIC_URL=https://forum.example.org` to show the reverse proxy’s QR code on a local dashboard. Only root origins are supported. Ensure the address already routes to your node. Setting the variable does not create a public endpoint.
 
 ## Phones and other computers
 
