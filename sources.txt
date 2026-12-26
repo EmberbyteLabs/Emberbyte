@@ -5,6 +5,12 @@ README.en.md
 README.md
 Start.cmd
 Start.command
+apple/Emberbyte.swift
+apple/Emberbyte.xcodeproj/project.pbxproj
+apple/Info.plist
+apple/README.md
+apple/Radio.swift
+apple/prepare.sh
 assets/emberbyte.png
 assets/emberbyte.svg
 docs/demo.html

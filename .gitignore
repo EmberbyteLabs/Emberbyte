@@ -18,3 +18,8 @@ data/
 playwright-report/
 test-results/
 release/
+xcuserdata/
+*.xcuserstate
+*.xcworkspace/
+*.mobileprovision
+*.xcconfig
