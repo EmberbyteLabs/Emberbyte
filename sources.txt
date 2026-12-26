@@ -5,6 +5,12 @@ README.en.md
 README.md
 Start.cmd
 Start.command
+android/AndroidManifest.xml
+android/ForumActivity.java
+android/PhotoProvider.java
+android/README.md
+android/Radio.java
+android/build.sh
 apple/Emberbyte.swift
 apple/Emberbyte.xcodeproj/project.pbxproj
 apple/Info.plist

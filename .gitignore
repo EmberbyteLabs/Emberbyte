@@ -23,3 +23,10 @@ xcuserdata/
 *.xcworkspace/
 *.mobileprovision
 *.xcconfig
+*.jks
+*.keystore
+*.pass
+*.apk
+*.aab
+*.idsig
+local.properties
