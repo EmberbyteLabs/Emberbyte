@@ -28,11 +28,11 @@ npm run build
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On first use the browser automatically registers a local device identity. No email, password or hardware serial number is required. Reading does not create a public registration record. Select **EN** in the header. A new node starts empty. If Node prints an experimental warning about SQLite or Ed25519, wait for the listening address. Press `Ctrl+C` to stop.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On first use the browser automatically registers a local device identity. No email, password or hardware serial number is required. Reading does not create a public registration record. Select the avatar in the header, then **English**. A new node starts empty. If Node prints an experimental warning about SQLite or Ed25519, wait for the listening address. Press `Ctrl+C` to stop.
 
 **Already have the built `Emberbyte-0.1.0.zip`?** Extract it to a writable directory and run `npm start` there. You can also run `Start.command` on macOS or `Start.cmd` on Windows. GitHub’s **Download ZIP** contains source code and needs `npm ci` and `npm run build` first.
 
-1. Select the avatar in the header to choose a display name. Names can overlap. Select an author to compare the full public key.
+1. Select your avatar and **Edit name** to choose a display name. Names can overlap. Select an author to compare the full public key.
 2. Choose a channel and post. Sort by Hot or New, search local posts, replies and authors, or bookmark a thread. Bookmarks and mutes stay in this browser.
 3. Pause synchronization under **Node & sync**, write a post and refresh. It should be pending. Resume synchronization and open the same address in another browser to see it there.
 4. Once **About Emberbyte** says **Ready to open offline**, stop the node and reload the page. Continue reading and writing. Leave the page open when the node returns to send queued records.
@@ -58,15 +58,15 @@ npm run share
 For a persistent identity and offline installation, use a **reachable HTTPS address with a certificate trusted by the phone**. On a phone, `127.0.0.1` means the phone itself. Plain HTTP on a LAN may prevent signing and offline use.
 
 - Node operators can serve HTTPS directly or use an existing HTTPS reverse proxy. See the [deployment and backup guide](docs/node.en.md).
-- Visit the site and open **About**. Wait for offline readiness. On iPhone, use Safari’s share menu and choose **Add to Home Screen**. In Chrome on Android, use **Install app** or **Add to Home screen**. [Installation guide](https://web.dev/learn/pwa/installation/)
-- Tap **+** to write, **Node** to pause, resume or sync now. Switch languages in the header.
+- Open the avatar menu and select **About Emberbyte**. Wait for offline readiness. On iPhone, use Safari’s share menu and choose **Add to Home Screen**. In Chrome on Android, use **Install app** or **Add to Home screen**. [Installation guide](https://web.dev/learn/pwa/installation/)
+- Tap **+ Post** in the header to write. Use the avatar menu to manage sync, bookmarks and language.
 - **Invite** shares the node address. A thread’s share menu offers a link and a public file export. Link QR codes carry URLs. They cannot authenticate the web app.
 
 <br clear="right">
 
 ## Exchange posts without the original site
 
-**On the same local network**, open the app on both devices. Select **Node → Nearby exchange**. One person chooses **Invite**. The other chooses **Join**, photographs the invitation from inside the app and creates a response. The sender reads that response and chooses **Connect & exchange**. Copying pairing text also works. Keep both pages open and finish within three minutes.
+**On the same local network**, open the app on both devices. Select **Avatar → Node & sync → Nearby exchange**. One person chooses **Invite**. The other chooses **Join**, photographs the invitation from inside the app and creates a response. The sender reads that response and chooses **Connect & exchange**. Copying pairing text also works. Keep both pages open and finish within three minutes.
 
 This is a one-time WebRTC exchange without a public signaling service. Pair only with people you trust, as they may see your network address. Muted authors and pending records are excluded by default. Select **Include pending records** to carry a post you just wrote offline. Imported records follow your current sync settings. The app does not scan or automatically pair in the background.
 

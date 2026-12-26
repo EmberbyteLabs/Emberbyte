@@ -1,7 +1,7 @@
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   color: #25252a;
-  background: #f8f8f6;
+  background: #fff;
   --ink: #25252a;
   --dim: #6c6b70;
   --muted: #66666e;
@@ -24,7 +24,7 @@ h3 { font-size: 16px }
 button, input, textarea, select { font: inherit; color: inherit }
 button, a, input, textarea, select, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation }
 button, a { transition: color .15s, background .15s, border-color .15s }
-button, .minor, .primary, .secondary, .hrow, .actions, .byline, .post-actions, .toolbar, .search, .list-head, .sort, .sheet-head, .notice, .prose h3, .state {
+button, .minor, .primary, .secondary, .hrow, .actions, .byline, .post-actions, .search, .list-head, .sheet-head, .notice, .prose h3 {
   display: flex; align-items: center; gap: 8px;
 }
 button { border: 0; padding: 0; background: transparent; font-weight: 500; justify-content: center; cursor: pointer }
@@ -40,96 +40,63 @@ summary { cursor: pointer }
 ::selection { background: #ffd3b0; color: #28232a }
 .hrow { gap: 12px; flex-wrap: wrap }
 .right { margin-left: auto }
-.only-mobile { display: none }
 .muted, .minor, .notice, .counter { color: var(--dim) }
-.primary, .secondary, .icon, .minor, .lang, .back, .filter { font-size: 14px; border-radius: 10px; min-height: 40px; padding: 8px 15px; line-height: 1.4 }
+.primary, .secondary, .icon, .minor, .back, .filter { font-size: 14px; border-radius: 10px; min-height: 40px; padding: 8px 15px; line-height: 1.4 }
 .primary, .secondary { font-weight: 600 }
 .primary { color: white; background: var(--strong); box-shadow: inset 0 -1px 0 #40110624 }
 .primary:not(:disabled):hover { background: #b83a04 }
 .secondary { border: 1px solid #e1dfdb; background: var(--surface) }
 .secondary:not(:disabled):hover { background: #faf9f7; border-color: #cbc9c5 }
-.icon, .lang { min-width: 36px; padding: 5px; color: var(--muted); min-height: 36px }
+.icon { min-width: 36px; padding: 5px; color: var(--muted); min-height: 36px }
 .minor { font-size: 13px; padding: 6px 9px; min-height: 34px; gap: 6px }
-.icon:hover, .lang:hover, button.minor:hover, a.minor:hover, .back:hover, .filter:hover { color: var(--orange); background: var(--warm) }
-.wrap { max-width: 1276px; padding-inline: 32px; margin-inline: auto; display: grid; grid-template-columns: 188px minmax(0, 1fr) 258px; gap: 30px }
-.topbar { z-index: 2; position: sticky; top: 0; background: white; border-bottom: 1px solid var(--rule); padding-top: env(safe-area-inset-top) }
-.topbar .wrap { min-height: 72px; align-items: center }
-.brand { font-size: 22px; letter-spacing: -.8px; font-weight: 750; justify-self: start; gap: 10px }
-.brand img { width: 37px; height: 37px; border-radius: 10px; image-rendering: pixelated }
-.search { max-width: 530px; background: #f6f6f4; border-radius: 11px; padding: 0 12px; border: 1px solid var(--rule); color: #797980; height: 40px }
-.search input { flex: 1; border: none; outline: none; padding: 0; background: none; font-size: 14px; min-width: 0; color: var(--ink) }
-.search input::-webkit-search-cancel-button { display: none }
-.search:focus-within, input:not([type=search]):focus, textarea:focus, select:focus { border-color: #ed8b5b; box-shadow: 0 0 0 3px #fff1e6 }
-kbd { font: 12px/1.5 system-ui, sans-serif; background: #fff; border: 1px solid #e4e4df; padding: 0 6px; border-radius: 5px; color: var(--dim) }
-.toolbar { justify-content: flex-end; gap: 15px }
-.profile { border-radius: 50% }
+.icon:hover:hover, button.minor:hover, a.minor:hover, .back:hover, .filter:hover { color: var(--orange); background: var(--warm) }
+
+.wrap { max-width: 772px; padding-inline: 24px; margin-inline: auto }
+main { min-width: 0; padding-bottom: calc(56px + env(safe-area-inset-bottom)) }
+.topbar { position: sticky; top: 0; z-index: 2; background: white; border-bottom: 1px solid var(--rule); padding-top: env(safe-area-inset-top) }
+.topbar .wrap { display: flex; gap: 20px; min-height: 74px; align-items: center }
+.brand { margin-right: auto; font-size: 22px; letter-spacing: -.8px; font-weight: 750; gap: 10px }
+.brand img { width: 36px; height: 36px; border-radius: 10px; image-rendering: pixelated }
+.publish { min-height: 38px; padding: 7px 17px; gap: 6px; border-radius: 20px }
+.publish svg { stroke-width: 2.3 }
+.invite { min-width: 36px; min-height: 40px; font-size: 14px; font-weight: 550; color: #525159 }
+.invite:hover { color: var(--orange) }
+.invite svg { width: 19px; height: 19px }
+.profile { border-radius: 50%; position: relative }
+.profile::after { content: ''; position: absolute; bottom: 0; right: -2px; width: 8px; height: 8px; background: #b4aba6; border-radius: 100%; border: 2px solid white }
+.profile.online::after { background: #33936d }
 .profile:hover { outline: 3px solid var(--rule) }
-.lang { font-weight: 650 }
-.columns { margin-top: 28px; margin-bottom: 60px; align-items: start }
-.sidebar, aside { position: sticky; top: calc(101px + env(safe-area-inset-top)); max-height: calc(100dvh - 110px); overflow: auto }
-.sidebar button, .side-link { width: 100%; justify-content: start; padding: 11px 15px; margin: 0 0 4px; gap: 13px; border-radius: 10px; color: #505058; min-height: 46px }
-.sidebar .lucide, .side-link .lucide { width: 20px; height: 20px }
-.sidebar button:hover, .side-link:hover { background: #efeeeb; color: var(--ink) }
-.sidebar [aria-current], .sidebar button[aria-pressed=true]:not([aria-current] ~ button) { color: var(--orange); font-weight: 650; background: #ffebdc }
-.sidebar hr { margin: 19px 10px 24px }
-.sidebar h3 { font-size: 13px; color: #75757a; padding: 0 16px 10px; font-weight: 550 }
-.connection, .post, .empty { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); box-shadow: 0 2px 2px #2b211e03 }
-.connection { padding: 20px; margin-bottom: 12px }
-.connection h2 { font-size: 16px }
-.connection .hrow { gap: 8px }
-.connection code { margin: 9px 0 17px; color: var(--muted) }
-.state { font-size: 12px; color: var(--orange); gap: 6px; font-weight: 500 }
-.state.online { color: #277159 }
-.state::before { content: ''; width: 7px; height: 7px; background: currentColor; border-radius: 50% }
-.connection dl { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--rule); padding: 16px 0; margin-bottom: 17px }
-.connection dt { font-size: 13px; color: var(--dim) }
-.connection dd { font-weight: 650; font-size: 23px; font-variant-numeric: tabular-nums }
-.connection dl>div + div { border-left: 1px solid var(--rule); padding-left: 20px }
-.connection .secondary { width: 100%; justify-content: start; font-size: 14px; font-weight: 500 }
-.side-link { font-size: 14px; padding: 10px 16px; min-height: 42px }
-.side-link .right, .secondary .right { color: var(--dim); width: 16px }
-main, aside, nav { min-width: 0 }
-.hero {
-  isolation: isolate;
-  border-radius: 18px;
-  position: relative;
-  overflow: hidden;
-  color: #fff6ea;
-  background: #222131 url(./hills.svg) center right / cover no-repeat;
-  padding: 28px 31px 25px;
-}
-.hero::before { content: ''; background: linear-gradient(90deg, #1a1b2bf0 2%, #1e1b2aa3 40%, transparent 72%); position: absolute; inset: 0; z-index: -1 }
-.hero h1 { font-size: clamp(22px, 2vw, 29px); letter-spacing: 1px; max-width: 68% }
-:lang(en) .hero h1 { font-size: 24px; line-height: 1.15; letter-spacing: -.55px; max-width: 310px }
-.hero p { font-size: 14px; margin-top: 6px; color: #eee8eb }
-.hero button { margin-top: 20px; font-weight: 550; font-size: 13px; color: #ffbb7b; gap: 4px }
-.hero button:hover { color: white }
-.hero button svg { width: 16px; height: 16px }
-.list-head { margin: 5px 0 17px; justify-content: space-between }
-.hero + nav + .list-head, .banner + .list-head { margin-top: 24px }
-.list-head h2 { font-size: 21px }
-.list-head h2 span { font-weight: 450; font-size: 14px; color: var(--dim); margin-left: 4px }
-.sort { gap: 2px; padding: 3px; border-radius: 11px; background: #eeedea }
-.sort button { font-size: 13px; padding: 5px 13px; gap: 6px; border-radius: 8px; color: var(--muted) }
-.sort button svg { width: 16px; height: 16px }
-.sort [aria-pressed=true] { color: var(--orange); background: var(--surface); box-shadow: 0 1px 3px #4535201a; font-weight: 600 }
-.back { padding-left: 10px; margin: -4px 0 14px -10px; color: var(--muted) }
-.filter { padding: 5px 10px; margin: -6px 0 12px; border: 1px solid var(--rule); min-height: 34px; max-width: 100%; overflow-wrap: anywhere; text-align: left }
-.device-ready { display: flex; align-items: center; gap: 9px; font-size: 13px; color: #326250; background: #edf5f1; border-radius: 12px; padding: 8px 10px 8px 14px; margin: 14px 0 18px }
-.device-ready strong { margin-right: 10px }
-.device-ready span { display: inline-block }
-.device-ready button { color: inherit; white-space: nowrap; font-size: 13px; padding: 4px }
-.device-ready .minor { margin-left: auto; text-decoration: underline; text-underline-offset: 3px }
-.device-ready .icon { min-width: 28px }
-@media(max-width:550px) {
-  .device-ready { font-size: 12px; line-height: 1.5; gap: 7px; margin: 6px 0 14px }
-  .device-ready>svg { display: none }
-  .device-ready span { display: block }
-}
+.account-menu button { padding: 10px 12px; width: 100%; justify-content: flex-start; min-height: 46px; gap: 13px; text-align: left; border-radius: 10px; font-size: 15px }
+.account-menu button:hover { background: #f8f7f5 }
+.account-menu button>span { display:flex; flex-direction:column; min-width:0 }
+.account-menu button b, .account-menu button strong { overflow-wrap:anywhere }
+.account-menu small { color: var(--dim); font-size: 13px; font-weight: 400 }
+.account-menu hr { margin: 10px 5px }
+.list-head { min-height: 66px; border-bottom: 1px solid var(--rule); gap: 28px; margin-bottom: 2px }
+.list-head>.icon { margin-left: -14px; margin-right: -6px }
+.list-head>.icon svg { width: 20px; height: 20px }
+.tab { min-height: 65px; position: relative; gap: 6px; font-weight: 550; font-size: 16px; color: var(--dim) }
+.tab[aria-pressed=true] { color: var(--orange); font-weight: 680 }
+.tab[aria-pressed=true]::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 3px; border-radius: 3px; background: #e45415 }
+.channel-picker { position: relative; display: flex; gap: 5px; align-items: center; min-height: 40px; margin-left: auto; font-size: 14px; color:#5c5b65 }
+.channel-picker svg { width: 16px; height: 16px }
+.channel-picker select { position: absolute; cursor: pointer; inset: 0; height: 100%; width: 100%; opacity: 0; margin: 0; padding:0 }
+.channel-picker:focus-within { outline: 2px solid #f88e55; outline-offset: 3px; border-radius: 5px }
+.search { width: 100%; color: var(--dim) }
+.search input { flex: 1; border: none; outline: none; padding: 0; background: none; font-size: 16px; min-width: 0; color: var(--ink) }
+.search input::-webkit-search-cancel-button { display: none }
+input:not([type=search]):focus, textarea:focus, select:focus { border-color: #ed8b5b; box-shadow: 0 0 0 3px #fff1e6 }
+.back { margin: 17px 0 8px -10px; padding-left: 10px; color: var(--muted) }
+.active-filter { margin-top: 14px; display: flex; align-items: center; gap: 8px }
+.active-filter h2 { font-size: 16px }
+.active-filter .icon { min-height: 32px; min-width: 32px }
+.active-filter .icon svg { width: 16px; height: 16px }
+.lan-notice { display: flex; align-items: center; gap: 5px; height: 38px; font-size: 12px; color: #90613d; background: #fff7ee; padding: 0 6px 0 12px; margin-top: 12px; border-radius: 9px }
+.lan-notice button svg { width: 15px; height: 15px }
 .banner { margin: 16px 0; padding: 12px; border-radius: 10px; width: 100%; background: #fff0da; color: #87360e; font-size: 13px; text-align: left }
-.empty { text-align: center; display: flex; align-items: center; flex-direction: column; padding: 54px 20px 56px; gap: 10px }
-.empty-icon { display: grid; place-items: center; background: var(--warm); color: var(--orange); width: 58px; height: 58px; border-radius: 19px; margin: 0 0 9px }
-.empty-icon svg { width: 29px; height: 29px }
-.empty p { color: var(--dim); font-size: 14px; margin-bottom: 12px }
-.empty .hrow { justify-content: center }
-.more { margin: 14px auto }
+.empty { text-align: center; display: flex; align-items: center; flex-direction: column; padding: clamp(52px,10vh,108px) 12px 48px; gap: 9px }
+.landscape { width: min(328px, 94%); aspect-ratio: 2.9; background: #222131 url(./hills.svg) 98% center / cover no-repeat; border-radius: 18px; margin-bottom: 17px }
+.empty h1 { font-size: 22px; line-height: 1.4; font-weight: 650 }
+.empty p { color: var(--dim); margin-bottom: 13px }
+.empty .primary { padding-inline: 22px; border-radius: 25px; min-height: 44px }
+.more { margin: 24px auto }

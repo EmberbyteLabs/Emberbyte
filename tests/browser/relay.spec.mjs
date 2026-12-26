@@ -1,10 +1,10 @@
-import { test, expect, publish, button, waitCount } from './fixture.mjs'
+import { test, expect, publish, button, waitCount, connected } from './fixture.mjs'
 
 test('a relay carries a discussion while the original server is off, then delivers the reply back', async ({node,page,context}) => {
   const a = await node()
   const b = await node([a])
   await page.goto(a)
-  await expect(page.getByText('已连接',{exact:true})).toBeVisible()
+  await connected(page)
   await publish(page,'换书会换地点了','请到一楼。')
   const link = new URL(page.url())
   await waitCount(b,1)

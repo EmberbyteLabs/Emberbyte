@@ -1,7 +1,7 @@
-import { test, expect, button, publish, waitCount } from './fixture.mjs'
+import { test, expect, button, publish, waitCount, menu } from './fixture.mjs'
 
 async function openPair(page) {
-  await button(page,'节点').click()
+  await menu(page,'节点与同步')
   const dialog = page.getByRole('dialog')
   await button(dialog,'附近直连').click()
   await expect(dialog.getByRole('heading',{name:'附近直连'})).toBeVisible()
@@ -54,7 +54,7 @@ test('two offline browsers scan each other’s QR codes and transfer signed reco
     await button(panel, '完成').click()
   }
   for (const p of [page,b]) {
-    await button(p,'广场').click()
+    await button(p,'Emberbyte').click()
     await p.reload()
     await expect(p.getByText('来自第一台设备')).toBeVisible()
     await expect(p.getByText('来自第二台设备')).toBeVisible()
@@ -62,7 +62,7 @@ test('two offline browsers scan each other’s QR codes and transfer signed reco
   await startA()
   await startB()
   for (const p of [page,b]) {
-    await button(p, '节点').click()
+    await menu(p,'节点与同步')
     await button(p, '立即同步').click()
   }
   await waitCount(sender,2)

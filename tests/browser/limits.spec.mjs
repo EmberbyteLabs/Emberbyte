@@ -1,9 +1,9 @@
-import {test,expect,button,publish,waitCount} from './fixture.mjs'
+import { test,expect,button,publish,waitCount, connected } from './fixture.mjs'
 
 test('a repeated reply stays in the editor instead of spamming the board',async ({node,page})=>{
   const origin = await node()
   await page.goto(origin)
-  await expect(page.getByText('已连接',{exact:true})).toBeVisible()
+  await connected(page)
   await publish(page,'问题','周末在哪儿集合？')
   await page.getByLabel('回复内容').fill('门口见')
   await button(page,'发送回复').click()

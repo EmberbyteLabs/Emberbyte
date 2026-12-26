@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
-import { test, expect, button } from './fixture.mjs'
+import { test, expect, button, menu } from './fixture.mjs'
 
 test('the About panel offers this build’s source and license without including node state', async ({node,page}) => {
   const origin = await node()
   await page.goto(origin)
-  await button(page,'关于 Emberbyte').click()
+  await menu(page,'关于 Emberbyte')
   const dialog = page.getByRole('dialog')
   const source = dialog.getByRole('link',{name:'下载此节点的源码（ZIP）'})
   const requested = page.waitForEvent('download')

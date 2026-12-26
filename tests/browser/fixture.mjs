@@ -68,6 +68,13 @@ export const test = base.extend({
 export function button(page, name) {
   return page.getByRole('button', {name, exact: true})
 }
+export async function menu(page, name) {
+  await button(page,'菜单').click()
+  await button(page.getByRole('dialog'),name).click()
+}
+export async function connected(page) {
+  await expect(button(page,'菜单')).toHaveAttribute('title',/已连接$/)
+}
 export async function publish(page, title, body, offline = false) {
   await button(page, '发布帖子').click()
   const dialog = page.getByRole('dialog')

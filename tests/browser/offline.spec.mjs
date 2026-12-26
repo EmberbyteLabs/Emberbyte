@@ -1,10 +1,10 @@
-import { test, expect, button, publish, waitCount } from './fixture.mjs'
+import { test, expect, button, publish, waitCount, menu, connected } from './fixture.mjs'
 
 test('installed shell survives offline reload and delivers a queued post exactly once', async ({node,page,context,browser}) => {
   const origin = await node()
   await page.setViewportSize({width: 390, height: 844})
   await page.goto(origin)
-  await button(page,'关于').click()
+  await menu(page,'关于 Emberbyte')
   await expect(page.getByText('已可离线打开')).toBeVisible()
   await button(page,'关闭').click()
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
@@ -28,7 +28,7 @@ test('installed shell survives offline reload and delivers a queued post exactly
     }, icon.src)
     expect(size).toBe(icon.sizes)
   }
-  await button(page,'我的身份').click()
+  await menu(page,'我的身份')
   const key = await page.getByRole('dialog').locator('code').textContent()
   await button(page,'关闭').click()
   await context.setOffline(true)
@@ -39,7 +39,7 @@ test('installed shell survives offline reload and delivers a queued post exactly
   await page.reload()
   await expect(page.getByText('本机保留，联网后再传。')).toBeVisible()
   await expect(page.getByText(/1 条记录已存本机/)).toBeVisible()
-  await button(page,'我的身份').click()
+  await menu(page,'我的身份')
   await expect(page.getByRole('dialog').locator('code')).toHaveText(key)
   await button(page,'关闭').click()
   await waitCount(origin,0)
@@ -58,8 +58,8 @@ test('installed shell survives offline reload and delivers a queued post exactly
 test('pausing sync persists across tabs and keeps new content local until resumed', async ({node,page,context}) => {
   const origin = await node()
   await page.goto(origin)
-  await expect(page.getByText('已连接',{exact:true})).toBeVisible()
-  await button(page,'节点与同步').click()
+  await connected(page)
+  await menu(page,'节点与同步')
   await button(page,'暂停同步').click()
   await button(page,'关闭').click()
   await publish(page,'暂时保留在这里','暂停后不自动发出。',true)
@@ -68,7 +68,7 @@ test('pausing sync persists across tabs and keeps new content local until resume
   await expect(other.getByText('暂时保留在这里')).toBeVisible()
   await expect(other.getByText(/已暂停 · /)).toBeVisible()
   await waitCount(origin,0)
-  await button(other,'节点与同步').click()
+  await menu(other,'节点与同步')
   await button(other,'恢复同步').click()
   await waitCount(origin,1)
   await expect(page.locator('.pending')).toHaveCount(0)

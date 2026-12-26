@@ -1,5 +1,5 @@
-.post { padding: 20px 22px 13px; margin: 0 0 14px; overflow-wrap: anywhere }
-.byline { min-width: 0; gap: 10px; font-size: 13px; color: var(--dim); flex-wrap: wrap }
+.post { padding: 24px 0 16px; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere }
+.byline { min-width: 0; gap: 10px; font-size: 14px; color: var(--dim); flex-wrap: wrap }
 time { font-size: 12px; white-space: nowrap }
 .author { max-width: 100%; color: #403e42; font-weight: 620; min-height: 34px; gap: 6px; justify-content: flex-start }
 .author bdi { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 23ch }
@@ -12,13 +12,13 @@ time { font-size: 12px; white-space: nowrap }
 .pending svg { width: 13px; height: 13px }
 .post-link { display: block; margin-top: 14px }
 .post-link h2, .post-link .body-text { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden }
-.post-link h2 { -webkit-line-clamp: 2 }
+.post-link h2 { -webkit-line-clamp: 2; font-size: 20px }
 .post-link .body-text { -webkit-line-clamp: 3; color: #56565e; line-height: 1.75; margin-top: 7px; font-size: 15px }
 .body-text { margin: 8px 0 0; font-size: 16px; white-space: pre-wrap; line-height: 1.85 }
 .post-actions { margin: 14px -8px 0; gap: 8px; color: var(--dim); font-variant-numeric: tabular-nums }
 .post-actions [aria-pressed=true] { color: var(--orange) }
 .post-actions [aria-pressed=true] svg { fill: currentColor }
-.detail { padding: 23px 27px }
+.detail { padding: 6px 0 20px; border-bottom: 0 }
 .detail h1 { margin: 22px 0 12px; font-size: 24px }
 .detail .post-actions { margin-top: 21px }
 .discussion { border-top: 1px solid var(--rule); margin-top: 20px; padding-top: 21px }
