@@ -107,3 +107,6 @@ input:not([type=search]):focus, textarea:focus, select:focus { border-color: #ed
 .empty p { color: var(--dim); margin-bottom: 13px }
 .empty .primary { padding-inline: 22px; border-radius: 25px; min-height: 44px }
 .more { margin: 24px auto }
+
+.archive-text { white-space: pre-wrap; overflow-wrap: anywhere }
+.info-box summary { overflow-wrap: anywhere; cursor: pointer }

@@ -25,6 +25,7 @@ figures/forum-sync.md
 figures/forum-sync.mmd
 figures/forum-sync.png
 index.html
+node/archive.ts
 node/auto.ts
 node/checkpoint.ts
 node/control.ts
@@ -86,6 +87,7 @@ shared/relays.ts
 shared/release.ts
 shared/threads.ts
 sources.txt
+tests/browser/archive.spec.mjs
 tests/browser/commons.spec.mjs
 tests/browser/device.spec.mjs
 tests/browser/fixture.mjs
@@ -122,6 +124,7 @@ tsconfig.node.json
 tsconfig.web.json
 vite.config.mjs
 web/App.tsx
+web/archive.tsx
 web/compose.tsx
 web/device-queue.ts
 web/device-relays.ts

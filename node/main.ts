@@ -101,7 +101,7 @@ async function openLocalNetwork() {
 }
 const desktop = localMode && (sharing || process.argv.includes('--desktop'))
   ? new Desktop(port,openLocalNetwork) : undefined
-const options = { ...base, invite:publicURL, desktop }
+const options = { ...base, invite:publicURL, desktop, archiveDirectory:desktop ? directory : undefined }
 const server = cert && key
   ? httpsServer({cert: readFileSync(cert), key: readFileSync(key), requestTimeout: 15000, headersTimeout: 10000}, createHandler(options))
   : createNode(options)

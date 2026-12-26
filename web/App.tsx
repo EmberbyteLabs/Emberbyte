@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft, Bookmark, ChevronDown, ChevronRight, Clock3, Flame, Info, Languages, MessageSquareText,
+  Archive as ArchiveIcon, ArrowLeft, Bookmark, ChevronDown, ChevronRight, Clock3, Flame, Info, Languages, MessageSquareText,
   Network, Plus, QrCode, RefreshCw, Search, SquarePen, X
 } from 'lucide-react'
 import { PUBLIC, type ForumId } from '../shared/forum.js'
@@ -13,12 +13,13 @@ import { useOffline } from './offline'
 import { useForum, usePreference } from './useForum'
 import { Language, Avatar, Sheet, topicName, type Text } from './ui'
 import { NearbyPanel } from './nearby'
+import { Archive } from './archive'
 import { Composer } from './compose'
 import { AboutPanel, IdentityPanel, NodePanel, SharePanel, statusName } from './panels'
 import { AuthorPanel, Discussion } from './feed'
 
 type View = 'all' | 'mine' | 'saved'
-type Panel = 'menu' | 'compose' | 'identity' | 'node' | 'nearby' | 'about' | 'invite' | {share: string} | {author: Entry}
+type Panel = 'archive' | 'menu' | 'compose' | 'identity' | 'node' | 'nearby' | 'about' | 'invite' | {share: string} | {author: Entry}
 const zh: Text = a => a
 const en: Text = (_, b) => b
 
@@ -233,6 +234,7 @@ export function App({forumId}: {forumId: ForumId}) {
         <hr/>
         <button onClick={()=>{close();navigate('mine')}}><MessageSquareText/>{names.mine}</button>
         <button onClick={()=>{close();navigate('saved')}}><Bookmark/>{names.saved}</button>
+        {shared && !forum.temporary && <button onClick={()=>open('archive')}><ArchiveIcon/>{t('本地旧帖','Local archive')}</button>}
         <hr/>
         <button onClick={()=>open('node')} aria-label={t('节点与同步','Node & sync')}><Network/>{t('节点与同步','Node & sync')}
           <small className="right">{statusName(forum.phase,t)}</small></button>
@@ -242,6 +244,7 @@ export function App({forumId}: {forumId: ForumId}) {
     </Sheet>}
     {panel === 'compose' && <Composer forum={forum} initial={topic ?? 'general'} close={close}
       posted={id => {close();location.hash='/post/'+id}}/>}
+    {panel === 'archive' && <Archive owner={forum.info?.shareKey} close={close}/>}
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
     {panel === 'node' && <NodePanel forum={forum} close={close} nearby={() => open('nearby')}/>}
     {panel === 'nearby' && <NearbyPanel forum={forum} close={close}/>}

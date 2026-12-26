@@ -1,3 +1,4 @@
+import { archivePage } from './archive.js'
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AutomaticUpdates } from './auto.js'
 import type { Releases } from './releases.js'
@@ -18,6 +19,7 @@ export interface ServerOptions {
   peers?: () => { configured: number; online: number }
   invite?: string
   desktop?: Desktop
+  archiveDirectory?: string
   releases?: Releases
   ready?:()=>boolean
   updates?:AutomaticUpdates
@@ -44,7 +46,7 @@ async function readBody(req: IncomingMessage) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-export function createHandler({store, serveApp, peers, invite, desktop, allow, onInsert, relays, releases, ready, updates}: ServerOptions): http.RequestListener {
+export function createHandler({store, serveApp, peers, invite, desktop, archiveDirectory, allow, onInsert, relays, releases, ready, updates}: ServerOptions): http.RequestListener {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -55,6 +57,16 @@ export function createHandler({store, serveApp, peers, invite, desktop, allow, o
       if (allow && !allow(req,res)) return
       const url = new URL(req.url ?? '/', 'http://localhost')
       const path = url.pathname
+      if (path==='/api/v1/archive') {
+        req.resume()
+        if (store.forum!==PUBLIC || !archiveDirectory || !desktop?.authorized(req)) {
+          return json(res,403,{error:'owner_only'})
+        }
+        const after = url.searchParams.get('after') ?? '0'
+        if (!/^\d{1,15}$/.test(after)) return json(res,400,{error:'invalid_cursor'})
+        try { return json(res,200,await archivePage(archiveDirectory,Number(after))) }
+        catch { return json(res,409,{error:'archive_unavailable'}) }
+      }
       if (path==='/api/v1/updates/enable' || path==='/api/v1/updates/disable') {
         req.resume()
         if (!desktop?.authorized(req) || !updates) return json(res,403,{error:'owner_only'})

@@ -129,3 +129,9 @@ npm run updates -- disable
 正式发布之后可先用 `npm run release:check` 只读核对中继。只有在明确要公开发版时才运行 `npm run release:announce -- <公告ID>`，ID 取自 `npm run release:verify` 的最后一列。工具针对缺少副本的中继发送同一条已签公告，再用新连接回读。不要向公共中继发布测试数据。可用 `npm run test:package -- --signed` 验证两份干净安装在隔离中继里重建和传递签名包。
 
 新增源码或依赖构建文件时，把对应路径加入 [sources.txt](../sources.txt)，确认不包含个人信息，再运行 `npm run bundle`。在线节点通过 `/emberbyte-source.zip` 提供构建时打包的源码，通过 `/license.txt` 和 `/THIRD_PARTY.md` 提供许可声明。修改版也应提供其实际运行版本的对应源码。该 ZIP 不会替你验证首次打开的网页。
+
+## 查找旧帖
+
+在公共广场打开「菜单 → 本地旧帖」。只有回环地址上的电脑机主能点「读取本机旧帖」，按页预览同一数据目录中 `forum.sqlite` 和原 `forum.sqlite.key` 对应的内容。使用自定义密钥时，从原本地论坛导出 JSON，在「本地旧帖」里预览。独立手机也能断网查看这种文件。旧版明文导出应交给可信设备保管。预览关闭时释放内存，不产生发言、导入或转发。「我的帖子」仅按当前作者公钥筛选。
+
+`POST /api/v1/archive?after=0` 是机主本地预览接口，沿用分享控制的来源、回环地址和机主头部检查。响应只包含通过 v1 验签的 events、cursor、more，局域网访客无权访问。
