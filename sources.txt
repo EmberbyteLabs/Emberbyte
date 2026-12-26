@@ -10,6 +10,7 @@ assets/emberbyte.svg
 docs/demo.html
 docs/forum.en.png
 docs/forum.zh.png
+docs/landscape.png
 docs/mobile.en.png
 docs/mobile.zh.png
 docs/node.en.md

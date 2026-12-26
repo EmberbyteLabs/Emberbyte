@@ -1,24 +1,49 @@
 <p align="center">
-  <img src="assets/emberbyte.png" width="88" height="88" alt="Emberbyte">
+  <img src="docs/landscape.png" width="580" alt="A pine forest, a tent and a campfire at sunset">
 </p>
 
-# A single spark can start a prairie fire
+<h1 align="center">A single spark can start a prairie fire</h1>
 
-[简体中文](README.md) · **English** · [AGPL-3.0-only](LICENSE)
+<p align="center"><strong>Emberbyte</strong> · A forum anyone can host</p>
 
-We started **Emberbyte** to resist censorship through network firewalls and the arbitrary removal of posts. **We stand against injustice, monopolies over information, and dictatorship.**
+<p align="center">
+  <a href="README.md">中文</a> · <a href="#scan-to-join">Scan to join</a> · <a href="#quick-start">Install</a> · <a href="docs/node.en.md">Host a node</a>
+</p>
 
-When someone writes about an injustice they experienced, others may reply with eyewitness accounts, questions, or corrections. Deleting one post can erase that entire conversation. We believe no platform or government should have the sole power to decide who can speak and what stays on the public record.
+Someone writes about an injustice they experienced. Others reply with eyewitness accounts, questions and corrections. Removing one post can erase the whole conversation.
 
-Emberbyte is a decentralized forum run by its community. You can post in a browser, keep a copy on a home computer, or exchange discussions between two devices on the same local network. As long as someone keeps a copy, the conversation can continue after the original site goes offline.
+We built Emberbyte to resist censorship through network firewalls and the arbitrary removal of posts. **We stand against injustice, monopolies over information and dictatorship.** No platform or government should have the sole power to decide who can speak and what stays on the public record.
 
-> **0.1.0 preview** · Includes a mobile and desktop web app, home nodes, offline posting, replication between nodes, and in-person pairing. Try it on a small trusted network. Posts are public and can be copied. Anonymity, delivery and permanent retention are not guaranteed.
+Emberbyte is a decentralized forum run by its community. You can post from your phone, save a copy on a home computer or exchange posts with someone nearby. If the original site goes offline, anyone with a copy can keep the conversation going.
 
-![The live forum showing channels, local ranking and node status. All example discussions are fictional.](docs/forum.en.png)
+<details>
+<summary>Preview the forum on mobile and desktop</summary>
 
-## Run it on a computer
+<p align="center">
+  <img src="docs/mobile.en.png" width="22%" alt="Popular discussions on mobile">
+  <img src="docs/forum.en.png" width="73%" alt="The desktop feed and invitation button">
+</p>
 
-Install [Node.js](https://nodejs.org/) 22.12 or later, preferably a supported LTS release. The first installation from source requires a network connection.
+The screenshots show fictional posts. A new node starts with an empty feed.
+
+</details>
+
+## Scan to join
+
+Already have a QR code? Connect to the same Wi-Fi or hotspot, scan with your phone’s camera, open the link and tap **+ Post**. No installation, email, password or internet connection required.
+
+**Inviting people nearby?** [Start the forum](#quick-start) on your computer first.
+
+1. Open the [local forum](http://127.0.0.1:4173/) and choose **Invite → Start Wi-Fi sharing**.
+2. Show or save the code. Keep the computer running. A phone loads about 120 KiB of web assets from it on a first visit to an empty feed. If the link won’t open, check whether your guest Wi-Fi or hotspot isolates devices.
+3. Select **Stop Wi-Fi sharing** to revoke the code. A new session gets a fresh code. Downloaded copies remain on phones. An old tab’s outbox stays separate from the next session.
+
+> [!IMPORTANT]
+> Use the **0.1.0 preview** for public discussions on a small, trusted network. Anyone on the subnet with the code can read, post and reshare the link. Local HTTP is unencrypted and cannot prevent eavesdropping or page substitution. Each phone gets a temporary identity for that tab session. For a persistent identity, see [Install on a phone](#install-on-a-phone).
+
+## Quick start
+
+Install [Node.js](https://nodejs.org/) 22.12 or later, preferably a supported LTS release. The first installation from source requires an internet connection.
 
 ```sh
 git clone https://github.com/EmberbyteLabs/Emberbyte.git
@@ -28,39 +53,39 @@ npm run build
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). On first use the browser automatically registers a local device identity. No email, password or hardware serial number is required. Reading does not create a public registration record. Select the avatar in the header, then **English**. A new node starts empty. If Node prints an experimental warning about SQLite or Ed25519, wait for the listening address. Press `Ctrl+C` to stop.
+Open **[http://127.0.0.1:4173](http://127.0.0.1:4173/)**. Your browser creates a local signing identity without collecting a hardware serial number. Browsing leaves no public registration record. Open the avatar menu and select **English**.
 
-**Already have the built `Emberbyte-0.1.0.zip`?** Extract it to a writable directory and run `npm start` there. You can also run `Start.command` on macOS or `Start.cmd` on Windows. GitHub’s **Download ZIP** contains source code and needs `npm ci` and `npm run build` first.
+By default, only your computer can connect. To enable Wi-Fi sharing at startup, replace the last command with `npm run share`. Press `Ctrl+C` to stop the node.
 
-1. Select your avatar and **Edit name** to choose a display name. Names can overlap. Select an author to compare the full public key.
-2. Choose a channel and post. Sort by Hot or New, search local posts, replies and authors, or bookmark a thread. Bookmarks and mutes stay in this browser.
+<details>
+<summary>Already have a ZIP file?</summary>
+
+- **Runtime package** · Extract `Emberbyte-0.1.0.zip` into a separate writable directory and run `npm start`. You can also open `Start.command` on macOS or `Start.cmd` on Windows.
+- **GitHub source archive** · Extract the **Download ZIP** archive, open the project directory and run the commands above starting at `npm ci`.
+- **Startup messages** · If you see an experimental SQLite or Ed25519 warning, wait for the startup address to appear.
+
+</details>
+
+<details>
+<summary>Write a first post, search and read offline</summary>
+
+1. Open the avatar menu and choose **Edit name**. Names can overlap. Select an author to compare the full public key.
+2. Pick a channel and post. Sort by Hot or New, or search local posts, replies and authors. Bookmarks and mutes stay in this browser.
 3. Pause synchronization under **Node & sync**, write a post and refresh. It should be pending. Resume synchronization and open the same address in another browser to see it there.
-4. Once **About Emberbyte** says **Ready to open offline**, stop the node and reload the page. Continue reading and writing. Leave the page open when the node returns to send queued records.
+4. Once **About Emberbyte** says **Ready to open offline**, stop the node and refresh. You can keep reading and writing. Leave the page open when the node returns to send queued records.
 
-## Scan once on the same Wi-Fi
+</details>
 
-1. Open [the forum](http://127.0.0.1:4173) on your computer. Select **Invite** → **Start Wi-Fi sharing** to show or save the QR code.
-2. Join the same Wi-Fi on your phone. Scan with the normal camera and tap the link to enter the feed. A temporary device identity is created automatically. Tap **+** to write. No internet, email or password is required.
-3. Choose **Invite** → **Stop Wi-Fi sharing** on the computer. The old code expires. The computer keeps serving the local forum. Starting again creates a new code. Previously downloaded posts stay on the phone. Posts queued in an old tab will not automatically transfer to the next session.
+## Install on a phone
 
-The node starts on loopback only by default. Run `npm run share` to enable local sharing at startup. Press `Ctrl+C` to stop the entire node.
+For a persistent identity and offline installation, use a **reachable HTTPS address with a certificate your phone trusts**. On a phone, `127.0.0.1` points to the phone itself. Operators can serve HTTPS directly or use a reverse proxy. See the [deployment and backup guide](docs/node.en.md).
 
-All web assets come from this computer. In a simulated first visit from a mobile Chromium browser, the empty feed transferred about 120 KiB of gzip-enabled web assets, excluding posts, API responses and protocol overhead.
+Open the avatar menu, choose **About Emberbyte** and wait for **Ready to open offline**.
 
-**Use a trusted network.** The code is a temporary URL. The computer serves the web app and its dependencies. A phone does not need the desktop archive. Anyone on this subnet with the link can read, post and reshare the link. HTTP is unencrypted and cannot prevent network observers or page substitution. This separate identity lasts for a tab session. Avoid sensitive content. Keep the computer running. Guest Wi-Fi and hotspot isolation can prevent access.
+- **iPhone** · In Safari’s share menu, select **Add to Home Screen**.
+- **Android** · In Chrome, choose **Install app** or **Add to Home screen**. [Installation guide](https://web.dev/learn/pwa/installation/)
 
-## Install for longer-term use
-
-<img align="right" src="docs/mobile.en.png" width="200" alt="Mobile feed with a new post button">
-
-For a persistent identity and offline installation, use a **reachable HTTPS address with a certificate trusted by the phone**. On a phone, `127.0.0.1` means the phone itself. Plain HTTP on a LAN may prevent signing and offline use.
-
-- Node operators can serve HTTPS directly or use an existing HTTPS reverse proxy. See the [deployment and backup guide](docs/node.en.md).
-- Open the avatar menu and select **About Emberbyte**. Wait for offline readiness. On iPhone, use Safari’s share menu and choose **Add to Home Screen**. In Chrome on Android, use **Install app** or **Add to Home screen**. [Installation guide](https://web.dev/learn/pwa/installation/)
-- Tap **+ Post** in the header to write. Use the avatar menu to manage sync, bookmarks and language.
-- **Invite** shares the node address. A thread’s share menu offers a link and a public file export. Link QR codes carry URLs. They cannot authenticate the web app.
-
-<br clear="right">
+**Invite** shares the forum address. A post’s share button lets you copy a discussion link or export a thread. URL QR codes cannot authenticate the app.
 
 ## Exchange posts without the original site
 
@@ -71,6 +96,11 @@ This is a one-time WebRTC exchange without a public signaling service. Pair only
 **When the devices cannot connect**, choose **Save selected records** if there are records to share. Send the file manually. The recipient chooses **Node & sync → Import**. The separate **Export** button in that panel includes all records, including queued and muted ones. It excludes private keys. Files are unencrypted. Files and pairing snapshots are limited to 5,000 records and 8 MiB each. The recipient confirms the import. Invalid signatures reject the file before any records are written.
 
 ## Run your own nodes
+
+Any computer running Emberbyte can keep a copy of the discussion. Once you configure peers, nodes periodically exchange the records each one is missing.
+
+<details>
+<summary>Try a three-node relay on one computer</summary>
 
 To try three nodes on one computer, run each command from the project directory in a separate terminal. Each process has a separate database. These examples use macOS or Linux shell syntax.
 
@@ -87,11 +117,13 @@ PORT=4175 EMBER_DATA=.emberbyte/c EMBER_PEERS=http://127.0.0.1:4174 npm start
 
 Post on A. Once [B](http://127.0.0.1:4174) has the post, stop A. Reply on [C](http://127.0.0.1:4175). Restart A once B has the reply. All three should converge. Each configured peer is contacted every ten seconds by default. Only one side needs to list the other. Across machines, substitute reachable addresses you trust.
 
+</details>
+
 [Node configuration, backups, upgrades and limits](docs/node.en.md) · [Three-node test](tests/browser/relay.spec.mjs) · [Early simulation](docs/demo.html) (download and open locally for an illustration)
 
 ## Spam controls
 
-Each signing identity can submit up to 3 posts, 10 replies and 30 reactions per minute. Repeating the same post or the same reply in a thread within two minutes is restricted, even with a different nickname or extra spaces. Nodes also check connection sources and use their own receipt times. Offline records stay queued during cooldown and reading continues.
+Each signing identity can submit up to **3 posts, 10 replies and 30 reactions** per minute. Repeating the same post or the same reply in a thread within two minutes is restricted, even with a different nickname or extra spaces. Nodes also check connection sources and use their own receipt times. Offline records stay queued during cooldown and reading continues.
 
 ## Trust and privacy
 
@@ -103,7 +135,7 @@ Each signing identity can submit up to 3 posts, 10 replies and 30 reactions per 
 | Local ranking | Each device counts distinct likes once and distinct repliers twice, with time decay. | Repeated replies and self-interactions add no weight. A person can still create multiple identities. |
 | Updates | The service worker checks a complete set of build assets before offering a reload. | First use and updates require a trusted web origin. Independent multi-maintainer release signatures are not implemented. |
 
-A node can refuse, hide or delete its own copies. Records already shared cannot be recalled across the network. Avoid private information. This preview does not automatically bypass network blocks or provide comprehensive abuse controls for public deployment.
+A node can refuse, hide or delete its own copies. Records already shared cannot be recalled across the network. The software cannot guarantee anonymity, delivery or permanent storage. Keep private information out of posts. This preview does not automatically bypass network blocks or provide comprehensive abuse controls for public deployment.
 
 ## Develop and test
 
