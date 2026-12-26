@@ -1,5 +1,5 @@
-// Only loaded for an explicitly shared, local HTTP room without SubtleCrypto.
-// The long-term Web Crypto key is never opened or converted here.
+// Shared by temporary HTTP rooms and WebViews without native Ed25519.
+// Existing Web Crypto signing keys are never exported or converted.
 import { ed25519 } from '@noble/curves/ed25519.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 

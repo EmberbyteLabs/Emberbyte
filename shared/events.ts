@@ -18,7 +18,10 @@ interface Header {
 export type Entry = Header & Content & { id: string; signature: string }
 export type Post = Extract<Entry, {kind:'post'}>
 export type Reply = Extract<Entry, {kind:'reply'}>
-export interface Identity { author: string; privateKey: CryptoKey }
+type WrappedIdentity = {
+  author:string; wrappingKey:CryptoKey; iv:Uint8Array<ArrayBuffer>; sealed:ArrayBuffer
+}
+export type Identity = { author: string; privateKey: CryptoKey } | WrappedIdentity
 type SessionIdentity = {author: string; signBytes: (bytes: Uint8Array) => Uint8Array}
 
 const utf8 = new TextEncoder()
@@ -40,9 +43,35 @@ function decode(input: string) {
 }
 
 export async function newIdentity(): Promise<Identity> {
-  const keys = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']) as CryptoKeyPair
+  let keys:CryptoKeyPair
+  try {
+    keys = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']) as CryptoKeyPair
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name!=='NotSupportedError') throw error
+    // Older WebViews have Web Crypto but no Ed25519. Keep the same wire
+    // format. Only a ciphertext and a non-exportable wrapping key enter IDB.
+    const {portableIdentity} = await import('./portable.js')
+    const wrappingKey = await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const seed = crypto.getRandomValues(new Uint8Array(32))
+    try {
+      const author = encode(portableIdentity(seed).publicKey)
+      const sealed = await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:decode(author)},wrappingKey,seed)
+      return {author,wrappingKey,iv,sealed}
+    } finally { seed.fill(0) }
+  }
   const author = encode(await crypto.subtle.exportKey('raw', keys.publicKey))
   return { author, privateKey: keys.privateKey }
+}
+
+async function signWrapped({author,wrappingKey,iv,sealed}:WrappedIdentity, bytes:Uint8Array) {
+  const {portableIdentity} = await import('./portable.js')
+  const seed = new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:decode(author)},wrappingKey,sealed))
+  try {
+    const signer = portableIdentity(seed)
+    if (encode(signer.publicKey)!==author) throw new Error('Invalid local identity')
+    return signer.signBytes(bytes)
+  } finally { seed.fill(0) }
 }
 
 export async function temporaryIdentity(room: string) {
@@ -99,7 +128,8 @@ export async function sign(identity: Identity | SessionIdentity, alias: string, 
   const bytes = payload(data)
   const id = await digest(bytes)
   const signature = encode('privateKey' in identity
-    ? await crypto.subtle.sign('Ed25519', identity.privateKey, bytes) : identity.signBytes(bytes))
+    ? await crypto.subtle.sign('Ed25519', identity.privateKey, bytes)
+    : 'wrappingKey' in identity ? await signWrapped(identity,bytes) : identity.signBytes(bytes))
   return { ...data, id, signature }
 }
 
@@ -114,12 +144,16 @@ export async function verify(input: unknown, now = Date.now()): Promise<Entry | 
   try {
     const bytes = payload(data)
     if (await digest(bytes) !== data.id) return null
-    if (!crypto.subtle) {
-      const {portableVerify} = await import('./portable.js')
-      return portableVerify(decode(data.signature),bytes,decode(data.author)) ? data : null
+    if (crypto.subtle) {
+      let key:CryptoKey|undefined
+      try { key = await crypto.subtle.importKey('raw', decode(data.author), 'Ed25519', false, ['verify']) }
+      catch (error) {
+        if (!(error instanceof DOMException) || error.name!=='NotSupportedError') return null
+      }
+      if (key) return await crypto.subtle.verify('Ed25519', key, decode(data.signature), bytes) ? data : null
     }
-    const key = await crypto.subtle.importKey('raw', decode(data.author), 'Ed25519', false, ['verify'])
-    return await crypto.subtle.verify('Ed25519', key, decode(data.signature), bytes) ? data : null
+    const {portableVerify} = await import('./portable.js')
+    return portableVerify(decode(data.signature),bytes,decode(data.author)) ? data : null
   } catch { return null }
 }
 

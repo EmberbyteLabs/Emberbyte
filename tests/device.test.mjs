@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sign, newIdentity } from '../build/shared/events.js'
+import { sign, newIdentity, verify } from '../build/shared/events.js'
 import { PUBLIC } from '../build/shared/forum.js'
 import { Limited } from '../build/shared/limits.js'
 import { recordKind, validEnvelope, wrap } from '../build/shared/envelope.js'
@@ -11,6 +11,41 @@ import { openDevice, takeDelivery, finishDelivery } from '../build/web/device-qu
 const urls = ['wss://first.example/','wss://second.example/']
 const post = (identity,title='Device',forum=PUBLIC) =>
   sign(identity,'Mobile',{kind:'post',title,body:'Offline queue',topic:'general'},Date.now(),forum)
+
+test('WebViews without Ed25519 retain a sealed identity and verify both versions of the signer',async t=>{
+  const original=await newIdentity()
+  const existing=await post(original)
+  const gen=crypto.subtle.generateKey.bind(crypto.subtle)
+  const unsupported=()=>{throw new DOMException('Algorithm unavailable','NotSupportedError')}
+  t.mock.method(crypto.subtle,'generateKey',(name,...args)=> name==='Ed25519'?unsupported():gen(name,...args))
+  t.mock.method(crypto.subtle,'importKey',unsupported)
+  const initial=await openDevice('sealed',urls)
+  const {identity}=initial
+  assert.deepEqual(Object.keys(identity).sort(),['author','iv','sealed','wrappingKey'])
+  assert.equal(identity.wrappingKey.extractable,false)
+  await assert.rejects(crypto.subtle.exportKey('raw',identity.wrappingKey))
+  assert.deepEqual(await verify(existing),existing)
+  const entry=await post(identity)
+  assert.deepEqual(await verify(entry),entry)
+  assert.equal(await verify({...entry,body:'other'}),null)
+  await enqueue(initial.db,[entry])
+  initial.db.close()
+  const seal=identity.sealed.slice(0)
+  new Uint8Array(seal)[0]^=1
+  await assert.rejects(post({...identity,sealed:seal}))
+  await assert.rejects(post({...identity,author:original.author}))
+  t.mock.restoreAll()
+  const reopened=await openDevice('sealed',urls)
+  assert.equal(reopened.identity.author,identity.author)
+  assert.deepEqual(await readAll(reopened.db),[entry])
+  const next=await post(reopened.identity,'after update')
+  assert.deepEqual(await verify(next),next)
+  reopened.db.close()
+  t.mock.method(crypto.subtle,'generateKey',()=>{throw new DOMException('Denied','OperationError')})
+  await assert.rejects(newIdentity(),{name:'OperationError'})
+  t.mock.method(crypto.subtle,'importKey',()=>{throw new DOMException('Malformed','DataError')})
+  assert.equal(await verify(existing),null)
+})
 
 test('device identity and one stable delivery survive switching tabs, networks and restarts',async()=>{
   const [left,right,desktop] = await Promise.all([

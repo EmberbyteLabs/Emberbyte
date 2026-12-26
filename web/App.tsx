@@ -185,7 +185,7 @@ export function App({forumId}: {forumId: ForumId}) {
       </div>}
         {forum.phase === 'error' ? <div className="empty" role="alert">
           <h2>{t('此环境无法安全保存身份','Identity storage unavailable')}</h2>
-          <p>{t('请使用支持 Ed25519 的新版浏览器，允许站点存储，并通过 HTTPS 或本机回环地址访问。','Use a recent browser with Ed25519 and site storage enabled over HTTPS or a loopback address.')}</p>
+          <p>{t('请允许本机存储并使用新版浏览器。网页请通过 HTTPS 或本机回环地址访问。','Allow site storage and use a current browser. For the web version use HTTPS or loopback.')}</p>
           <button className="secondary" onClick={() => location.reload()}>{t('重试','Retry')}</button>
         </div> : !ready ? <div className="empty" role="status"><RefreshCw className="spin"/>{t('读取本机记录…','Loading records…')}</div>
         : <>
