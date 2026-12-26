@@ -11,7 +11,8 @@ async function sendCode(from,into) {
 
 async function connect(a,b) {
   for(const page of [a,b]) {
-    await button(page,'附近直连').click()
+    await button(page,'扫码邀请').click()
+    await button(page,'当面收帖').click()
     await button(page,'同一 Wi-Fi').click()
     // Test the optional private address path on WebKit hosts without mDNS.
     if (page.context().browser().browserType().name()==='webkit') {
@@ -56,7 +57,7 @@ test('three isolated browser nodes relay new posts, replies and reactions live a
     for(const page of pages)await page.reload()
     await connect(a,b)
     await connect(b,c)
-    await expect(button(b,'附近直连')).toHaveText(/附近 · 2/)
+    await expect(button(b,'附近设备')).toHaveText(/附近 · 2/)
     await publish(a,'路过的帖子','传给另一台设备。',true)
     await expect(c.getByText('路过的帖子')).toBeVisible()
     await c.getByText('路过的帖子').click()
@@ -67,10 +68,10 @@ test('three isolated browser nodes relay new posts, replies and reactions live a
     await expect(button(a,'点赞')).toHaveText('1')
     await button(c,'取消点赞').click()
     await expect(button(a,'点赞')).toHaveText('0')
-    await button(b,'附近直连').click()
+    await button(b,'附近设备').click()
     await button(b,'全部断开').click()
     await button(b,'关闭').click()
-    for(const page of [a,c])await expect(button(page,'附近直连')).toHaveText('当面同步')
+    for(const page of [a,c])await expect(button(page,'附近设备')).toHaveCount(0)
     await publish(a,'等重新见面','断开后才写下。',true)
     await button(c,'Emberbyte').click()
     await expect(c.getByText('等重新见面')).toHaveCount(0)

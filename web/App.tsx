@@ -10,6 +10,7 @@ import logo from '../assets/emberbyte.png'
 import { publicSite } from './mode'
 import { useSoftware } from './software'
 import { useOffline } from './offline'
+import { useRefresh } from './refresh'
 import { useLinks } from './links'
 import { useForum, usePreference } from './useForum'
 import { Language, Avatar, Sheet, topicName, type Text } from './ui'
@@ -55,6 +56,8 @@ export function App({forumId}: {forumId: ForumId}) {
     open(undefined)
   }
   const ready = !!forum.who
+  const refresh=useRefresh(forum,links,t,ready && !panel && !detail && !searching)
+  const more=useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const takeCard=()=>{
       if (forumId!==PUBLIC || !location.hash.startsWith('#/carry/')) return false
@@ -111,6 +114,14 @@ export function App({forumId}: {forumId: ForumId}) {
         .some(value => value.toLowerCase().includes(query))
     }), order)
   }, [forum.who, forum.saved, threads, query, order, topic, view])
+  useEffect(()=>{
+    if (!more.current || detail || limit>=results.length || !('IntersectionObserver' in window)) return
+    const observer=new IntersectionObserver(entries=>{
+      if (entries.some(entry=>entry.isIntersecting)) setLimit(prev=>prev+20)
+    },{rootMargin:'250px'})
+    observer.observe(more.current)
+    return ()=>observer.disconnect()
+  },[limit,detail,results.length])
   function back() {
     if (detail) location.hash = '/'
     window.scrollTo(0, 0)
@@ -156,6 +167,7 @@ export function App({forumId}: {forumId: ForumId}) {
       </div>
     </header>
     <main className="wrap">
+      {refresh.message && <div className="refresh-note" role="status">{refresh.message}</div>}
       {software.release?.newer && <button className="banner" onClick={()=>open('about')}>
         <RefreshCw/>{t('新版安装包','New version')} · {software.release.version}<ChevronRight className="right"/>
       </button>}
@@ -182,18 +194,18 @@ export function App({forumId}: {forumId: ForumId}) {
                 : t('显示本机记录','Showing local records')}<ChevronRight className="right"/>
             </button>}
           {shared && !forum.temporary && <div className="offline-tools">
+            {forum.phase === 'online' && !forum.pending.size &&
+              <button className="minor" onClick={()=>open('node')}>
+                <Network/>{t('公共广场','Public forum')} · {localOnly ? t('仅附近交流','Nearby only') : relays?.full ? t('节点已满','Node full')
+                  : !relays?.online ? t('中继未连接，正在重试','Relays offline, retrying')
+                  : relays.pending ? t(relays.pending+' 条待中继确认',relays.pending+' awaiting relay confirmation')
+                  : t('已连接','Connected')}
+              </button>}
+            {links.items.length>0 && <button className="minor linked" aria-label={t('附近设备','Nearby devices')} onClick={()=>open('nearby')}>
+              <Radio/>{t('附近 · '+links.items.length,'Nearby · '+links.items.length)}</button>}
             <button className="minor" onClick={()=>open('about')}><HardDrive/>{offline.available
               ? t('离线就绪','Offline ready') : offline.failed ? t('检查离线文件','Check offline files') : t('准备离线…','Preparing…')}</button>
-            <button className={'minor'+(links.items.length?' linked':'')} aria-label={t('附近直连','Nearby exchange')} onClick={()=>open('nearby')}><Radio/>{links.items.length
-              ? t('附近 · '+links.items.length,'Nearby · '+links.items.length) : t('当面同步','In person')}</button>
           </div>}
-          {shared && forum.phase === 'online' && !forum.pending.size &&
-            <button className={waiting ? 'banner' : 'public-status'} onClick={()=>open('node')}>
-              <Network/>{t('公共广场','Public forum')} · {localOnly ? t('仅附近交流','Nearby only') : relays?.full ? t('节点已满','Node full')
-                : !relays?.online ? t('中继未连接，正在重试','Relays offline, retrying')
-                : relays.pending ? t(relays.pending+' 条待中继确认',relays.pending+' awaiting relay confirmation')
-                : t('已连接','Connected')}<ChevronRight/>
-            </button>}
           {detail ? <>
             <button className="back" onClick={back}><ArrowLeft/>{t('返回','Back')}</button>
             {current ? <Discussion key={detail} thread={current} detail {...actions}/> :
@@ -226,6 +238,8 @@ export function App({forumId}: {forumId: ForumId}) {
                   {topics.map(key=><option key={key} value={key}>{topicName(key,t)}</option>)}
                 </select>
               </div>
+              <button className="icon refresh-feed" aria-label={t('刷新帖子','Refresh feed')} disabled={refresh.running} onClick={()=>void refresh.run()}>
+                <RefreshCw className={refresh.running?'spin':''}/></button>
               <button className="icon" aria-label={t('搜索','Search')} onClick={focusSearch}><Search/></button>
             </>}
           </nav>
@@ -234,7 +248,7 @@ export function App({forumId}: {forumId: ForumId}) {
             <button className="icon" aria-label={t('清除筛选','Clear filters')} onClick={()=>navigate('all')}><X/></button>
           </div>}
           {results.slice(0,limit).map(thread=><Discussion key={thread.post.id} thread={thread} {...actions}/>)}
-          {results.length > limit && <button className="secondary more" onClick={() => setLimit(limit + 20)}>
+          {results.length > limit && <button ref={more} className="secondary more" onClick={() => setLimit(limit + 20)}>
             {t('加载更多','Load more')}</button>}
           {!results.length && <section className="empty">
             {empty && <div className="landscape" aria-hidden="true"/>}
@@ -282,7 +296,7 @@ export function App({forumId}: {forumId: ForumId}) {
     {panel === 'nearby' && <NearbyPanel forum={forum} links={links} close={close} scan={shared?()=>{setIncoming(undefined);open('card')}:undefined}/>}
     {panel === 'card' && <ReceiveCard forum={forum} initial={incoming} close={close}/>}
     {panel === 'about' && <AboutPanel software={software} offline={offline} close={close}/>}
-    {panel === 'invite' && <SharePanel forum={forum} close={close}/>}
+    {panel === 'invite' && <SharePanel forum={forum} close={close} nearby={shared && !forum.temporary ? ()=>open('nearby'):undefined}/>}
     {typeof panel === 'object' && ('share' in panel
       ? <SharePanel forum={forum} postId={panel.share} close={close}/>
       : <AuthorPanel forum={forum} record={panel.author} close={close}/>)}

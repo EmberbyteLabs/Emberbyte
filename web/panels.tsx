@@ -131,7 +131,7 @@ export function NodePanel({forum,close,nearby}:{forum:Forum;close:()=>void;nearb
   </Sheet>
 }
 
-export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;close:()=>void}) {
+export function SharePanel({forum,postId,close,nearby}:{forum:Forum;postId?:string;close:()=>void;nearby?:()=>void}) {
   const t=useText()
   const canvas = useRef<HTMLCanvasElement>(null)
   const [viaNode,setViaNode] = useState(false)
@@ -235,6 +235,7 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
         : desktop && !invitation(forum.info?.invite)?.startsWith('https:')
           ? t('临时局域网分享','Temporary Wi-Fi sharing')
           : t('分享此节点的入口','Share this node instead')}</button>}
+      {nearby && <button className="secondary" onClick={nearby}><Radio/>{t('当面收帖','Receive in person')}</button>}
       {blocked && <p role="alert">{t('切换失败。请检查 Wi-Fi 连接，多网卡时可设置 EMBER_LAN_IP 后重启。','Could not switch sharing. Check Wi-Fi or set EMBER_LAN_IP and restart if using several adapters.')}</p>}
       {postId && forum.pending.has(postId) && <p className="muted">{t('这篇帖子还在等待同步。','This post is still waiting for sync.')}</p>}
       {postId && <button className="secondary" onClick={()=>{

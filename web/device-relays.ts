@@ -26,7 +26,7 @@ export function startDevice(session:Device, listener:Listener) {
   }
   const links = session.urls.map(url=>connect(session.db,url,listener,update))
   return {
-    sync() { for (const link of links) link.sync() },
+    sync(scan=false) { for (const link of links) link.sync(scan) },
     stop() { for (const link of links) link.stop() }
   }
 }
@@ -39,7 +39,7 @@ function connect(db:ForumDB, url:string, listener:Listener,
   let attempt = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   let disconnect = ()=>{}
-  let wake = ()=>{}
+  let wake = (_scan:boolean)=>{}
   let connected = false
 
   function retry() {
@@ -53,7 +53,7 @@ function connect(db:ForumDB, url:string, listener:Listener,
     if (stopped || connected) return
     connected = true
     let socket: WebSocket
-    const started = Math.floor(Date.now()/1000)
+    let started = Math.floor(Date.now()/1000)
     let since:number
     try {
       const mark = await db.get('cursors',cursor)
@@ -118,7 +118,18 @@ function connect(db:ForumDB, url:string, listener:Listener,
         send('EVENT',item.envelope)
       } catch { close() } finally { busy=false }
     }
-    wake = ()=>{ requested=true; nextSend=0; void pump() }
+    wake = (scan:boolean)=>{
+      requested=true
+      nextSend=0
+      if (scan && ready && !reading && !closed && !full) {
+        // Renew the actual live subscription, including events missed on a stale socket.
+        since=Math.max(0,started-300)
+        started=Math.floor(Date.now()/1000)
+        boundary=started+300
+        subscribe('live')
+      }
+      void pump()
+    }
 
     async function receive([type,id,value]:unknown[]) {
       if (closed || stopped || (id!=='live' && id!==reading)) return
@@ -233,8 +244,8 @@ function connect(db:ForumDB, url:string, listener:Listener,
 
   void start()
   return {
-    sync() {
-      if (connected) wake()
+    sync(scan:boolean) {
+      if (connected) wake(scan)
       else { clearTimeout(timer); void start() }
     },
     stop() { stopped=true; clearTimeout(timer); disconnect() }

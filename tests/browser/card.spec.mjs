@@ -21,7 +21,8 @@ test('three independent browsers can carry a post with only its QR photos and no
     for(const [from,into] of [[a,b],[b,c]]) {
       await button(from,'分享讨论').click()
       await button(from,'出示离线帖码').click()
-      await button(into,'附近直连').click()
+      await button(into,'扫码邀请').click()
+      await button(into,'当面收帖').click()
       await button(into,'扫码收帖').click()
       let parts=0
       do {

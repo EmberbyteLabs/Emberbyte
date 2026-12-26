@@ -23,6 +23,8 @@ export class Mesh {
   private ready=false
   private sent=0
   private received=0
+  private rescanned=0
+  private requested=0
   private messages=0
   private window=Date.now()
   private chain=Promise.resolve()
@@ -51,6 +53,21 @@ export class Mesh {
     if (this.stopped) return
     this.local=new Map(records.filter(r=>r.version===2).map(r=>[r.id,r]))
     this.queue=new Set([...this.local.keys()].filter(id=>!this.known.has(id)))
+    this.pump()
+  }
+
+  refresh() {
+    if (!this.ready || this.stopped || Date.now()-this.requested<3000) return
+    this.requested=Date.now()
+    this.write('refresh',PUBLIC)
+    this.reconcile()
+  }
+
+  private reconcile() {
+    if (Date.now()-this.rescanned<3000) return
+    this.rescanned=Date.now()
+    this.known.clear()
+    this.queue=new Set(this.local.keys())
     this.pump()
   }
 
@@ -127,6 +144,8 @@ export class Mesh {
       this.ready=true
       this.callbacks.status(0,0)
       this.pump()
+    } else if (kind==='refresh' && data===PUBLIC) {
+      this.reconcile()
     } else if (kind==='offer' && !this.asked.length) {
       const ids=this.list(data)
       if (!ids.length) throw new Error('Empty offer')

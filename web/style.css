@@ -118,9 +118,24 @@ input:not([type=search]):focus, textarea:focus, select:focus { border-color: #ed
 .journal details p { margin-top: 8px }
 .journal code { margin: 4px 0 10px }
 
-.offline-tools { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px auto -6px }
+.offline-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 8px auto -6px }
 .offline-tools .minor { font-size: 12px; min-height: 35px; gap: 5px }
 .offline-tools .lucide { width: 15px; height: 15px }
-.offline-tools + .public-status { margin-top: 4px }
+.list-head .refresh-feed { margin-right: -10px }
+.refresh-note {
+  position: fixed; top: calc(82px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 24px); padding: 7px 14px; box-shadow: 0 3px 14px #0002;
+  background: #25252a; color: white; border-radius: 18px; font-size: 13px;
+  text-align: center; z-index: 3; pointer-events: none; width: max-content;
+}
+@media (max-width: 420px) {
+  .offline-tools { gap: 2px; margin-top: 2px }
+  .offline-tools .minor { padding-inline: 6px }
+  .list-head>.icon.refresh-feed { margin-right: -6px }
+}
+@media (max-width: 355px) {
+  .list-head .tab svg { display:none }
+  .list-head>.icon { margin-left: -10px }
+}
 
 .offline-tools .linked { color: #176247; font-weight: 650; background: #e8f8ee }

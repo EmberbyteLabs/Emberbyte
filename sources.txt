@@ -102,6 +102,7 @@ tests/browser/limits.spec.mjs
 tests/browser/live.spec.mjs
 tests/browser/nearby.spec.mjs
 tests/browser/offline.spec.mjs
+tests/browser/refresh.spec.mjs
 tests/browser/relay.spec.mjs
 tests/browser/share.spec.mjs
 tests/browser/source.spec.mjs
@@ -156,6 +157,7 @@ web/offline.ts
 web/pair.ts
 web/panels.tsx
 web/qr.tsx
+web/refresh.ts
 web/release-history.json
 web/releases.ts
 web/responsive.css

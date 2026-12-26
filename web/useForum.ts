@@ -73,10 +73,10 @@ export function useForum(forumId: ForumId) {
     return () => { alive.current = false; current?.db.close(); channel.current?.close() }
   }, [refresh,forumId])
 
-  const sync = useCallback(async () => {
+  const sync = useCallback(async (scan=false) => {
     if (!session || paused) return
     if (device) {
-      if (direct.current) direct.current.sync()
+      if (direct.current) direct.current.sync(scan)
       else reconnect.current?.()
       return
     }
@@ -235,7 +235,7 @@ export function useForum(forumId: ForumId) {
     setNickname, setPaused: (value: boolean) => {
       enabled.current = !value
       setPaused(value)
-    }, publish, receive, sync,
+    }, publish, receive, sync:()=>sync(true),
     bookmark: (id: string) => setSaved(prev => toggle(prev, id)),
     mute: (id: string) => setMuted(prev => toggle(prev, id))
   }

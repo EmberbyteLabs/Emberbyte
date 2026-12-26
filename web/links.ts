@@ -128,7 +128,10 @@ export function useLinks(forum:Forum) {
     refresh()
     return active.current.has(id)
   },[refresh,stop])
-  return {items,join,stop}
+  const sync=useCallback(()=>{
+    for (const {mesh} of active.current.values()) mesh.refresh()
+  },[])
+  return {items,join,stop,sync}
 }
 
 export type Links=ReturnType<typeof useLinks>
