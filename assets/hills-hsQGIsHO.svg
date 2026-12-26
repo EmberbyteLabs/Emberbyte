@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 60" width="960" height="240" shape-rendering="crispEdges">
+  <title>Emberbyte</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#262239"/><stop offset=".36" stop-color="#754051"/>
+      <stop offset=".66" stop-color="#ec7146"/><stop offset="1" stop-color="#e79047"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#ffa944" stop-opacity=".86"/><stop offset="1" stop-color="#ee5829" stop-opacity="0"/>
+    </radialGradient>
+    <g id="pine">
+      <path d="M0 0h1v2h1v2h1v2H2v1h1v1h1v2H2v1h2v1h1v2H1v4H0v-4h-4v-2h1v-1h2v-1h-2V8h1V7h1V6h-1V4h1V2h1Z"/>
+    </g>
+    <g id="tree">
+      <path d="M0 0h1v2h1v2h1v1H2v1h1v1h1v1H2v1h1v1h1v1h1v2H3v1h2v1h1v2H1v4H0v-4h-5v-2h1v-1h2v-1h-2v-2h1v-1h1V9h1V8h-2V7h1V6h1V5h-1V4h1V2h1Z"/>
+    </g>
+    <g id="glint"><path d="M0 0h1v1h1v1H1v1H0V2h-1V1h1Z"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h240v60H0Z"/>
+  <ellipse cx="185" cy="30" rx="69" ry="30" fill="url(#haze)"/>
+  <g fill="#ffbe78">
+    <use xlink:href="#glint" x="142" y="10"/><use xlink:href="#glint" x="210" y="6"/>
+    <path d="M88 7h1v1h-1zM97 14h1v1h-1zM109 5h1v1h-1zM133 4h1v1h-1zM128 15h1v1h-1zM158 5h1v1h-1zM155 17h1v1h-1zM178 9h1v1h-1zM197 3h1v1h-1zM204 15h1v1h-1zM222 12h1v1h-1zM232 3h1v1h-1z"/>
+  </g>
+  <g fill="#ff9b69" opacity=".63">
+    <path d="M102 20h10v-1h8v1h4v1h-22zM135 26h16v-2h9v1h6v1h7v1h-38zM194 18h8v-1h11v1h9v1h-28z"/>
+    <path d="M150 13h9v-1h6v1h4v1h-19zM218 23h22v2h-22zM175 29h19v1h-19z"/>
+  </g>
+  <path fill="#ffe599" d="M181 20h8v1h2v1h2v2h1v2h1v8h-1v2h-1v2h-2v1h-2v1h-8v-1h-2v-1h-2v-2h-1v-2h-1v-8h1v-2h1v-2h2v-1h2Z"/>
+  <path fill="#ffc575" d="M169 31h19v1h-19zM180 34h23v1h-23z"/>
+  <path fill="#b15650" d="M0 29h89v-1h12v2h7v2h12v1h6v2h7v-2h5v-2h4v-1h9v1h8v2h6v1h5v3h6v1h8v2h9v-2h5v-3h4v-2h3v-2h6v-1h4v-2h5v-1h8v1h12v32H0Z"/>
+  <path fill="#7e4050" d="M0 32h80v5h32v-1h5v-2h4v-2h4v-2h6v2h4v2h9v2h6v1h5v2h5v1h6v2h10v2h8v-1h7v-2h12v-4h6v-2h7v-1h6v-1h7v-3h6v-2h5v32H0Z"/>
+  <path fill="#503048" d="M0 39h90v-1h17v-2h6v2h5v2h4v3h8v1h7v-2h6v-1h6v2h5v1h2v2h7v1h7v1h16v2h9v-1h7v-3h4v-2h5v-3h7v-1h6v-3h3v-2h13v25H0Z"/>
+  <g fill="#35263e">
+    <use xlink:href="#pine" x="119" y="33"/><use xlink:href="#pine" x="125" y="36"/>
+    <use xlink:href="#tree" x="130" y="32"/><use xlink:href="#tree" x="138" y="36"/>
+    <use xlink:href="#pine" x="146" y="40"/><use xlink:href="#pine" x="153" y="43"/>
+    <use xlink:href="#pine" x="209" y="39"/><use xlink:href="#tree" x="216" y="31"/>
+    <use xlink:href="#pine" x="222" y="32"/><use xlink:href="#tree" x="232" y="24"/>
+    <path d="M0 41h113v4h10v1h12v2h7v1h7v2h10v2h14v1h22v-1h6v-2h6v-1h4v-3h12v-4h17v17H0Z"/>
+  </g>
+  <g fill="#ffa054">
+    <path d="M152 45h2v1h-2zM158 45h1v1h-1zM164 48h2v1h-2zM170 49h1v1h-1zM179 46h1v1h-1zM186 47h2v1h-2zM189 47h1v1h-1zM196 44h2v1h-2zM198 46h1v1h-1zM203 45h1v1h-1z"/>
+  </g>
+  <g fill="#201e30">
+    <use xlink:href="#tree" transform="translate(230 9) scale(2.3)"/>
+    <use xlink:href="#tree" transform="translate(240 15) scale(2)"/>
+    <use xlink:href="#tree" transform="translate(217 27) scale(1.5)"/>
+    <use xlink:href="#tree" transform="translate(105 27) scale(1.8)"/>
+    <use xlink:href="#tree" transform="translate(117 38) scale(1.3)"/>
+    <use xlink:href="#pine" x="128" y="44"/>
+    <path d="M0 42h97v1h9v4h5v2h9v1h9v3h6v1h6v1h16v2h24v1h10v-1h7v-2h8v-1h7v-1h8v-4h6v-2h13v13H0Z"/>
+  </g>
+  <g fill="#321e31"><path d="M161 55v-5h2v-3h3v-3h3v-2h2v2h2v3h2v4h2v4Z"/></g>
+  <path fill="#e86d36" d="M160 55v-3h2v-2h2v-3h2v-2h2v-2h2v2h1v2h2v3h2v5Z"/>
+  <path fill="#fcb254" d="M160 55v-3h2v-2h2v-3h2v-2h2v-2h2v1h-1v3h-2v3h-2v3h-1v2z"/>
+  <path fill="#703540" d="M167 55v-3h1v-3h2v3h1v3z"/>
+  <ellipse cx="184" cy="51" rx="12" ry="9" fill="url(#haze)"/>
+  <path fill="#492039" d="M179 56h2v-2h7v1h2v1h-2v1h-9Z"/>
+  <path fill="#ff6924" d="M181 54v-5h1v1h1v-3h1v-2h1v3h1v2h1v-1h1v5h-2v1h-4v-1zM188 44h1v1h-1zM181 42h1v1h-1z"/>
+  <path fill="#fff8b6" d="M183 54v-2h1v-2h1v2h1v2zM185 42h1v1h-1z"/>
+</svg>

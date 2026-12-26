@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "Emberbyte · 星星之火，可以燎原",
+  "short_name": "Emberbyte",
+  "description": "由社区共同运行的去中心化论坛",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#faf9f6",
+  "background_color": "#f8f8f6",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
