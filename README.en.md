@@ -6,7 +6,11 @@
 
 [简体中文](README.md) · **English**
 
-**Emberbyte** is a project to build a decentralized, community-run forum. Anyone should be able to join a discussion from a browser or host a node on a home computer. Our goal is to keep conversations going even if the original website disappears. Other nodes can hold copies of the posts and serve them to readers.
+We started **Emberbyte** to resist censorship through network firewalls and the arbitrary removal of posts. **We stand against injustice, monopolies over information, and dictatorship.**
+
+When someone writes about an injustice they experienced, others may reply with eyewitness accounts, questions, or corrections. Deleting one post can erase that entire conversation. We believe no platform or government should have the sole power to decide who can speak and what stays on the public record.
+
+That’s why we’re designing a decentralized forum run by its community. Readers can join discussions from a browser. People who want to share storage and bandwidth can use their home computers to keep and relay copies of posts. Our goal is for communities to preserve those records and keep talking even if the original site is blocked or shut down.
 
 > **Project status**　You can run an offline demo that passes a post and a reply between three simulated devices. Cross-device sync, the forum client, and the node software are still in design.
 
