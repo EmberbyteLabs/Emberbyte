@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Archive as ArchiveIcon, ArrowLeft, Bookmark, ChevronDown, ChevronRight, Clock3, BookOpen, Flame, Info, Languages, MessageSquareText,
   Network, Plus, Radio, HardDrive, QrCode, RefreshCw, Search, SquarePen, X
@@ -60,6 +60,7 @@ export function App({forumId}: {forumId: ForumId}) {
   const bluetooth=useBluetooth(links,t,ready && forumId===PUBLIC)
   const refresh=useRefresh(forum,links,t,ready && !panel && !detail && !searching,bluetooth)
   const more=useRef<HTMLButtonElement>(null)
+  const reading=useRef<{id:string;top:number;y:number}|undefined>(undefined)
   useEffect(() => {
     const takeCard=()=>{
       if (forumId!==PUBLIC || !location.hash.startsWith('#/carry/')) return false
@@ -72,7 +73,9 @@ export function App({forumId}: {forumId: ForumId}) {
     takeCard()
     const route = () => {
       if (takeCard()) return
-      setDetail(postId())
+      const next=postId()
+      if (next && next!==reading.current?.id) reading.current=undefined
+      setDetail(next)
       open(prev=>location.hash==='#/updates' ? 'journal' : prev==='journal' ? undefined : prev)
       setSearching(false)
       window.scrollTo(0, 0)
@@ -124,11 +127,23 @@ export function App({forumId}: {forumId: ForumId}) {
     observer.observe(more.current)
     return ()=>observer.disconnect()
   },[limit,detail,results.length])
+  // Keep the reader on the same thread, even if other posts arrived or
+  // changed rank while its replies were open. Never persist reading history.
+  useLayoutEffect(()=>{
+    const anchor=reading.current
+    if (detail || !anchor) return
+    const index=results.findIndex(item=>item.post.id===anchor.id)
+    if (index>=limit) {setLimit(index+1);return}
+    reading.current=undefined
+    const item=document.querySelector('a.post-link[href="#/post/'+anchor.id+'"]')?.closest('article')
+    window.scrollTo(0,item ? window.scrollY+item.getBoundingClientRect().top-anchor.top : anchor.y)
+  },[detail,limit,results])
   function back() {
     if (detail) location.hash = '/'
     window.scrollTo(0, 0)
   }
   function navigate(next: View, filter?: Topic) {
+    reading.current=undefined
     back()
     setView(next)
     setTopic(filter)
@@ -168,7 +183,13 @@ export function App({forumId}: {forumId: ForumId}) {
         </button>
       </div>
     </header>
-    <main className="wrap">
+    <main className="wrap" onClickCapture={event=>{
+      if (detail || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !(event.target instanceof Element)) return
+      const link=event.target.closest<HTMLAnchorElement>('a[href^="#/post/"]')
+      const card=link?.closest('article')
+      if (!card || !link || !/^#\/post\/[A-Za-z0-9_-]{43}$/.test(link.hash)) return
+      reading.current={id:link.hash.slice(7),top:card.getBoundingClientRect().top,y:window.scrollY}
+    }}>
       {refresh.message && <div className="refresh-note" role="status">{refresh.message}</div>}
       {software.release?.newer && <button className="banner" onClick={()=>open('about')}>
         <RefreshCw/>{t('新版安装包','New version')} · {software.release.version}<ChevronRight className="right"/>
