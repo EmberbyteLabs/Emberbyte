@@ -253,6 +253,11 @@ export function AboutPanel({close,offline,software}:{close:()=>void;offline:Offl
       <p>{t('用 HTTPS 打开，等下方提示离线可用后再断网。iPhone 在 Safari 分享菜单中选“添加到主屏幕”，Android 在 Chrome 菜单中选“安装应用”或“添加到主屏幕”。','Open over HTTPS and wait for offline readiness. In Safari on iPhone, choose Share → Add to Home Screen. In Chrome on Android, choose Install app or Add to Home screen from the menu.')}</p>
       <p role="status">{offline.available ? t('已可离线打开','Ready to open offline')
         : offline.failed ? t('当前环境未能启用离线访问','Offline access unavailable') : t('正在准备离线文件…','Preparing offline files…')}</p>
+      {offline.failed && 'serviceWorker' in navigator && <button className="secondary" disabled={offline.busy} onClick={offline.repair}>
+        <RefreshCw/>{t('重新准备离线文件','Repair offline files')}</button>}
+      {offline.durable ? <p>{t('浏览器已同意保留本机数据。清除站点数据仍会删除本机身份。','The browser granted persistent storage. Clearing site data still removes this identity.')}</p>
+        : offline.requested ? <p>{t('浏览器未授予持久存储。请定期导出重要讨论。','The browser declined persistent storage. Export important discussions regularly.')}</p>
+        : offline.protect && offline.available && <button className="secondary" onClick={offline.protect}>{t('请求浏览器保留本机数据','Request persistent storage')}</button>}
       {offline.prompt && <button className="primary" onClick={offline.prompt}><ArrowDownToLine/>{t('安装应用','Install app')}</button>}
       <hr/>
       <h3>Emberbyte · AGPL-3.0-only</h3>

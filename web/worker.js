@@ -24,8 +24,31 @@ self.addEventListener('activate', event => {
   })())
 })
 
+// Only check the immutable application files. No API calls, remote probes or
+// user records are involved. Replace missing/corrupt assets in one atomic batch.
+async function audit(repair) {
+  const cache=await caches.open(cacheName)
+  const missing=[]
+  for (const [path,integrity] of Object.entries(files)) {
+    const key=resource(path)
+    const response=await cache.match(key)
+    if (response?.ok) {
+      const digest=await crypto.subtle.digest('SHA-256',await response.arrayBuffer())
+      if ('sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)))===integrity) continue
+    }
+    missing.push(new Request(key,{integrity,cache:'reload',credentials:'omit',mode:'same-origin',redirect:'error'}))
+  }
+  if (missing.length && repair) {
+    await cache.addAll(missing)
+    return audit(false)
+  }
+  return missing.length===0
+}
 self.addEventListener('message', event => {
   if (event.data === 'use-update') event.waitUntil(self.skipWaiting())
+  if ((event.data==='audit' || event.data==='repair') && event.ports[0]) {
+    event.waitUntil(audit(event.data==='repair').catch(()=>false).then(ok=>event.ports[0].postMessage(ok)))
+  }
 })
 
 self.addEventListener('fetch', event => {

@@ -141,3 +141,7 @@ Open Menu → Local archive in the public forum. Only the loopback desktop owner
 Start this version with `npm start -- --offline` or `EMBER_OFFLINE=1`. The desktop keeps the public database, authors and pending deliveries. It starts no relay connections or automatic upgrades. Use temporary LAN invitations or explicitly set `EMBER_PEERS` to loopback and private IPv4 origins only. Peers may forward these public posts. A normal restart resumes queued deliveries. Use local-v1 to isolate content.
 
 Run `node scripts/build-device.mjs --offline` after building for a relay-free `build/offline/` with same-origin connections only. Use trusted HTTPS or loopback. In the ordinary standalone app, pause sync in Node & sync and explicitly exchange records with Nearby exchange. A paused device stays paused after switching back to a standard site.
+
+## Before going offline
+
+Wait for Offline ready on the standalone home screen. The app checks each offline asset against its SHA-256. For missing or corrupted files use Check offline files → Repair offline files with the original host reachable. Request persistent storage if supported. Keep using the same entry point and avoid clearing site data. Offline reading covers the records already saved or received from other devices.

@@ -117,3 +117,8 @@ input:not([type=search]):focus, textarea:focus, select:focus { border-color: #ed
 .journal details, .journal .hrow { font-size: 13px }
 .journal details p { margin-top: 8px }
 .journal code { margin: 4px 0 10px }
+
+.offline-tools { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 8px auto -6px }
+.offline-tools .minor { font-size: 12px; min-height: 35px; gap: 5px }
+.offline-tools .lucide { width: 15px; height: 15px }
+.offline-tools + .public-status { margin-top: 4px }

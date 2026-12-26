@@ -220,3 +220,33 @@ test('desktop offline mode makes no relay connection and drains the same queue o
     await rm(data,{force:true,recursive:true})
   }
 })
+
+test('offline readiness checks real cached bytes and can repair missing or damaged resources',async({page})=>{
+  const host=await site([],true)
+  try {
+    await page.goto(host.base)
+    await expect(button(page,'离线就绪')).toBeVisible()
+    const key=await identity(page)
+    await page.evaluate(async()=>{
+      const name=(await caches.keys()).find(k=>k.startsWith('emberbyte-device-'))
+      const cache=await caches.open(name)
+      const urls=(await cache.keys()).map(r=>r.url)
+      await cache.delete(urls.find(url=>url.endsWith('icon-192.png')))
+      await cache.put(urls.find(url=>url.endsWith('icon-512.png')),new Response('wrong contents'))
+      window.dispatchEvent(new Event('offline'))
+    })
+    await button(page,'检查离线文件').click()
+    await button(page,'重新准备离线文件').click()
+    await expect(page.getByText('已可离线打开')).toBeVisible()
+    await button(page,'关闭').click()
+    await host.stop()
+    await page.reload()
+    await expect(button(page,'离线就绪')).toBeVisible()
+    expect(await identity(page)).toBe(key)
+    const sizes=await page.evaluate(async()=>Promise.all([192,512].map(async n=>{
+      const resp=await caches.match(new URL('icon-'+n+'.png',location.href))
+      return (await resp.arrayBuffer()).byteLength
+    })))
+    expect(sizes).toEqual(await Promise.all([192,512].map(async n=>(await readFile('dist/icon-'+n+'.png')).length)))
+  } finally { await host.dispose() }
+})

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Archive as ArchiveIcon, ArrowLeft, Bookmark, ChevronDown, ChevronRight, Clock3, BookOpen, Flame, Info, Languages, MessageSquareText,
-  Network, Plus, QrCode, RefreshCw, Search, SquarePen, X
+  Network, Plus, Radio, HardDrive, QrCode, RefreshCw, Search, SquarePen, X
 } from 'lucide-react'
 import { PUBLIC, type ForumId } from '../shared/forum.js'
 import { topics, type Entry, type Topic } from '../shared/events.js'
@@ -167,6 +167,11 @@ export function App({forumId}: {forumId: ForumId}) {
                 ? t(forum.pending.size+' 条记录已存本机，等待同步',forum.pending.size+' saved locally, pending sync')
                 : t('显示本机记录','Showing local records')}<ChevronRight className="right"/>
             </button>}
+          {shared && !forum.temporary && <div className="offline-tools">
+            <button className="minor" onClick={()=>open('about')}><HardDrive/>{offline.available
+              ? t('离线就绪','Offline ready') : offline.failed ? t('检查离线文件','Check offline files') : t('准备离线…','Preparing…')}</button>
+            <button className="minor" onClick={()=>open('nearby')}><Radio/>{t('附近直连','Nearby exchange')}</button>
+          </div>}
           {shared && forum.phase === 'online' && !forum.pending.size &&
             <button className={waiting ? 'banner' : 'public-status'} onClick={()=>open('node')}>
               <Network/>{t('公共广场','Public forum')} · {localOnly ? t('仅附近交流','Nearby only') : relays?.full ? t('节点已满','Node full')
