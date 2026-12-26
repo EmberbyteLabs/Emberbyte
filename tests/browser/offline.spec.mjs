@@ -13,7 +13,7 @@ test('a local node still works when the device reports no internet', async ({nod
   await expect(page.getByText('电脑与手机只连接同一个热点。')).toBeVisible()
 })
 
-test('installed shell survives offline reload and delivers a queued post exactly once', async ({node,page,context,browser}) => {
+test('installed shell survives offline reload and delivers a queued post exactly once', async ({node,page,context,browser,browserName}) => {
   const origin = await node()
   await page.setViewportSize({width: 390, height: 844})
   await page.goto(origin)
@@ -44,7 +44,10 @@ test('installed shell survives offline reload and delivers a queued post exactly
   await menu(page,'我的身份')
   const key = await page.getByRole('dialog').locator('code').textContent()
   await button(page,'关闭').click()
-  await context.setOffline(true)
+  // WebKit's emulated offline switch can abort navigation before the service
+  // worker sees it. Test an actual outage there. Keep Chromium's network test.
+  const restart = browserName==='webkit' ? await node.disconnect(origin) : undefined
+  if (!restart) await context.setOffline(true)
   await page.reload()
   await expect(page.getByText(/离线 · /)).toBeVisible()
   await publish(page,'没有网络时写下的帖子','本机保留，联网后再传。',true)
@@ -55,8 +58,14 @@ test('installed shell survives offline reload and delivers a queued post exactly
   await menu(page,'我的身份')
   await expect(page.getByRole('dialog').locator('code')).toHaveText(key)
   await button(page,'关闭').click()
-  await waitCount(origin,0)
-  await context.setOffline(false)
+  if (restart) {
+    await restart()
+    await waitCount(origin,0)
+    await page.reload()
+  } else {
+    await waitCount(origin,0)
+    await context.setOffline(false)
+  }
   await waitCount(origin,1)
   await expect(page.locator('.pending')).toHaveCount(0)
   const other = await browser.newPage()
