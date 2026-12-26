@@ -216,3 +216,38 @@ test('offline readiness checks real cached bytes and can repair missing or damag
     expect(sizes).toEqual(await Promise.all([192,512].map(async n=>(await readFile('dist/icon-'+n+'.png')).length)))
   } finally { await host.dispose() }
 })
+
+test('reconnecting repairs a lost app file without another scan or resetting device data',async({page})=>{
+  const remote=await relay()
+  const host=await site([remote.url])
+  try {
+    await page.goto(host.base)
+    await connected(page)
+    await expect(button(page,'离线就绪')).toBeVisible()
+    const before=await identity(page)
+    await menu(page,'节点与同步')
+    await button(page,'暂停同步').click()
+    await button(page,'关闭').click()
+    await page.evaluate(async()=>{
+      const cache=await caches.open((await caches.keys()).find(key=>key.startsWith('emberbyte-device-')))
+      await cache.delete(new URL('icon-192.png',location.href))
+      window.dispatchEvent(new Event('offline'))
+    })
+    await expect(button(page,'检查离线文件')).toBeVisible()
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+    await expect.poll(()=>page.evaluate(async()=>!!await caches.match(new URL('icon-192.png',location.href)))).toBe(false)
+    await menu(page,'节点与同步')
+    await button(page,'恢复同步').click()
+    await button(page,'关闭').click()
+    await connected(page)
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+    await expect(button(page,'离线就绪')).toBeVisible()
+    await host.stop()
+    remote.setAvailable(false)
+    await page.reload()
+    await expect(button(page,'离线就绪')).toBeVisible()
+    expect(await identity(page)).toBe(before)
+    expect(host.unexpected).toEqual([])
+    expect(remote.received).toEqual([])
+  } finally {await host.dispose();await remote.stop()}
+})

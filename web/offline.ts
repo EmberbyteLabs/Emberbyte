@@ -14,7 +14,9 @@ function checkShell(controller:ServiceWorker,repair:boolean) {
   })
 }
 
-export function useOffline() {
+export function useOffline(allowRepair=true) {
+  const enabled=useRef(allowRepair)
+  enabled.current=allowRepair
   const [busy,setBusy]=useState(false)
   const [durable,setDurable]=useState<boolean>()
   const [requested,setRequested]=useState(false)
@@ -46,6 +48,8 @@ export function useOffline() {
       return
     }
     let registration: ServiceWorkerRegistration | undefined
+    let closed=false
+    let reconnect=false
     const observe = () => {
       const worker = registration?.installing
       if (!worker) return
@@ -58,25 +62,43 @@ export function useOffline() {
       setWaiting(undefined)
       void audit()
     }
-    const check=()=>{if (!document.hidden && navigator.serviceWorker.controller) void audit()}
+    const check=()=>{
+      if (closed || document.hidden) return
+      const repair=reconnect && enabled.current && !!device && !device.nearbyOnly
+      reconnect=false
+      if (navigator.serviceWorker.controller) void audit(repair)
+      else if (repair) prepare()
+    }
+    // If a browser discarded individual files, recover them from this same
+    // origin on the next online event. The worker checks each pinned hash.
+    const online=()=>{reconnect=true;check()}
     navigator.serviceWorker.addEventListener('controllerchange', activated)
     document.addEventListener('visibilitychange',check)
     window.addEventListener('offline',check)
+    window.addEventListener('online',online)
     check()
     window.addEventListener('beforeinstallprompt', offer)
     window.addEventListener('appinstalled', installed)
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
-      registration = reg
-      if (reg.waiting) setWaiting(reg.waiting)
-      reg.addEventListener('updatefound', observe)
-      observe()
-      return navigator.serviceWorker.ready
-    }).then(check).catch(() => {
-      if (navigator.serviceWorker.controller) check()
-      else setFailed(true)
-    })
+    function prepare(){
+      void navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+        if (closed) return
+        registration?.removeEventListener('updatefound',observe)
+        registration = reg
+        if (reg.waiting) setWaiting(reg.waiting)
+        reg.addEventListener('updatefound', observe)
+        observe()
+        return navigator.serviceWorker.ready
+      }).then(check).catch(() => {
+        if (closed) return
+        if (navigator.serviceWorker.controller) check()
+        else setFailed(true)
+      })
+    }
+    prepare()
     return () => {
+      closed=true
       token.current++
+      window.removeEventListener('online',online)
       window.removeEventListener('offline',check)
       document.removeEventListener('visibilitychange',check)
       registration?.removeEventListener('updatefound', observe)

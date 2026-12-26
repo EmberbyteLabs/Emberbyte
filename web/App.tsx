@@ -35,7 +35,7 @@ function postId() {
 
 export function App({forumId}: {forumId: ForumId}) {
   const forum = useForum(forumId)
-  const offline = useOffline()
+  const offline = useOffline(!forum.paused)
   const links=useLinks(forum)
   const [language, setLanguage] = usePreference<'zh' | 'en'>('language', 'zh')
   const t = language === 'zh' ? zh : en
