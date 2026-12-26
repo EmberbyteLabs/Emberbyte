@@ -1,3 +1,4 @@
+import { qrPhoto } from './static-site.mjs'
 import { readFile } from 'node:fs/promises'
 import { test, expect, button, publish, waitCount, menu } from './fixture.mjs'
 
@@ -10,25 +11,7 @@ async function openPair(page) {
 }
 
 async function scan(from, into) {
-  const svg = from.locator('.qr svg')
-  await svg.waitFor()
-  const page = svg.page()
-  let png
-  if (page.context().browser().browserType().name() === 'webkit') {
-    // Playwright injects a style tag during WebKit screenshots, conflicting
-    // with our CSP. Rasterize only the rendered SVG in a blank test tab.
-    const preview = await page.context().newPage()
-    try {
-      const {markup,size,cells}=await svg.evaluate(el=>({
-        markup:el.outerHTML, size:el.getBoundingClientRect().width, cells:el.viewBox.baseVal.width
-      }))
-      expect(size % cells).toBe(0)
-      await preview.setContent(markup)
-      png=await preview.locator('svg').screenshot({timeout:8000})
-    } finally { await preview.close() }
-  } else {
-    png=await svg.screenshot({timeout:8000})
-  }
+  const png=await qrPhoto(from)
   await into.locator('input[type=file]:not([capture])').setInputFiles({
     name:'pair.png',mimeType:'image/png',buffer:png
   })

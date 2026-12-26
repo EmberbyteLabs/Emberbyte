@@ -1,54 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Camera, Check, FileDown, FileImage, QrCode, Radio, RefreshCw, ShieldAlert } from 'lucide-react'
-import { QRCodeSVG } from 'qrcode.react'
+import { photoText, PairCode } from './qr'
 import { exportRecords } from './panels'
 import { Pair, type PairProgress } from './pair'
 import { exportBundle } from './local'
 import { CopyButton, Sheet, useText } from './ui'
 import type { Forum } from './useForum'
 import './nearby.css'
-
-// Decode on the device. Nothing is uploaded and no ongoing camera permission is needed.
-async function photoText(file: File) {
-  if (file.size > 16 * 1024 * 1024 || !file.type.startsWith('image/')) throw new Error('Invalid image')
-  const {default: jsQR} = await import('jsqr')
-  const image = await createImageBitmap(file)
-  try {
-    const scale = Math.min(1, 1500 / Math.max(image.width, image.height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(image.width * scale)
-    canvas.height = Math.round(image.height * scale)
-    const ctx = canvas.getContext('2d')!
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
-    const {data, width, height} = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const code = jsQR(data, width, height, {inversionAttempts: 'dontInvert'})
-    if (!code || code.data.length > 8192 || !code.data.startsWith('EMBERBYTE-PAIR-1 ')) throw new Error('Invalid code')
-    return code.data
-  } finally { image.close() }
-}
-
-// Dense connection offers can contain hundreds of characters. Avoid uneven
-// QR squares on low-DPI screens by allocating whole device pixels per module.
-function PairCode({signal}:{signal:string}) {
-  const ref = useRef<SVGSVGElement>(null)
-  const [size,setSize] = useState(300)
-  useLayoutEffect(()=>{
-    const image = ref.current!
-    const frame = image.parentElement!
-    const fit = () => {
-      const ratio = window.devicePixelRatio || 1
-      const cells = image.viewBox.baseVal.width
-      const available = Math.min(360,frame.clientWidth)
-      const unit = Math.floor(available * ratio / cells)
-      setSize(unit >= 3 ? unit * cells / ratio : available)
-    }
-    fit()
-    const observer = new ResizeObserver(fit)
-    observer.observe(frame)
-    return () => observer.disconnect()
-  },[signal])
-  return <div className="qr"><QRCodeSVG ref={ref} size={size} value={signal} marginSize={4} level="L" boostLevel={false}/></div>
-}
 
 function ReadCode({ invite, submit }: {invite: boolean; submit: (value: string) => void}) {
   const t = useText()
@@ -64,7 +22,11 @@ function ReadCode({ invite, submit }: {invite: boolean; submit: (value: string) 
     setBusy(true)
     setError(false)
     setValue('')
-    try { setValue(await photoText(file)) }
+    try {
+      const text=await photoText(file)
+      if (!text.startsWith('EMBERBYTE-PAIR-1 ')) throw new Error('Invalid pairing code')
+      setValue(text)
+    }
     catch { setError(true) } finally { setBusy(false) }
   }
   return <>
@@ -86,7 +48,7 @@ function ReadCode({ invite, submit }: {invite: boolean; submit: (value: string) 
 
 type Stage = 'start' | 'incoming' | 'offer' | 'answer' | 'reply' | 'preparing' | 'connecting' | 'large' | PairProgress
 
-export function NearbyPanel({forum,close}: {forum: Forum; close:()=>void}) {
+export function NearbyPanel({forum,close,scan}: {forum: Forum; close:()=>void;scan?:()=>void}) {
   const t = useText()
   const [stage, setStage] = useState<Stage>('start')
   const [signal, setSignal] = useState('')
@@ -134,6 +96,7 @@ export function NearbyPanel({forum,close}: {forum: Forum; close:()=>void}) {
   return <Sheet title={t('附近直连','Nearby exchange')} close={close}>
     <div className="stack pairing">
       {stage === 'start' && <>
+        {scan && <button className="secondary" onClick={scan}><QrCode/>{t('扫码收帖','Scan a post')}</button>}
         <div className="info-box">
           <h3><Radio/> {t('面对面交换讨论','Share discussions in person')}</h3>
           <p>{t('两台设备接入同一局域网，保持此页面打开。一方出示邀请，另一方读取后出示回执。配对后只交换一次。','Join the same local network and keep both pages open. One person offers a code, the other reads it and shows a response. Pairing runs one exchange.')}</p>

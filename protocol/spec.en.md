@@ -248,3 +248,9 @@ The web origin supplies the PWA. Its service worker checks a complete static ass
 - Progress notes are standard public v2 posts with `kind=post`, `topic=tech` and the pinned Ed25519 author `IUjxRDUZ4PbLEQEgiCzxxqBf4g18ezBN83y7cPYwi2g`. Verify all fields, ID and signature. Ignore display names, role claims, references, likes and replies. Older clients can display these as technology posts. The editor has no authority to install software.
 
 On a trusted computer use the first line of a plain text file as title and the rest as body. Run `npm run build:node`, then `node scripts/devlog.mjs draft.txt signed.json`. This offline command reads the owner's protected `~/.config/emberbyte/devlog-v1.key` (Ed25519 PKCS#8 DER). Review the plaintext output, then confirm Node & sync → Import in the public forum to publish. Never upload the private key. Independent forks should use their own keys, [editor](../shared/journal.ts) and forum scope.
+
+## Offline post cards
+
+Use [cards](../shared/card.ts) for one verified public v2 post. Encode its JSON in UTF-8 and unpadded base64url. Split it into at most 40 parts of 720 characters each. Each fragment has the form `#/carry/<record ID>/<index>.<count>/<data>`. Indexing starts at 1. Only the last part can be shorter. Append the fragment to an HTTPS entry point for ordinary cameras. History and clipboard may retain these plaintext links.
+
+In-app scanners process the fragment without visiting the supplied host. Require a single ID and part count, accept identical duplicates and out-of-order parts, and reject conflicting data. Decode strictly and check the signature, ID, version and post kind before showing a preview. Only explicit confirmation admits the original signed entry to the normal queue. To carry a post onward use Share thread → Show offline post. Replies, reactions and local v1 records are excluded.

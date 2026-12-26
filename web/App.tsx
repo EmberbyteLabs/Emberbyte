@@ -14,6 +14,7 @@ import { useForum, usePreference } from './useForum'
 import { Language, Avatar, Sheet, topicName, type Text } from './ui'
 import { NearbyPanel } from './nearby'
 import { Archive } from './archive'
+import { ReceiveCard } from './card'
 import { Composer } from './compose'
 import { AboutPanel, IdentityPanel, NodePanel, SharePanel, statusName } from './panels'
 import { AuthorPanel, Discussion } from './feed'
@@ -21,7 +22,7 @@ import { AuthorPanel, Discussion } from './feed'
 const Journal = lazy(()=>import('./journal'))
 
 type View = 'all' | 'mine' | 'saved'
-type Panel = 'journal' | 'archive' | 'menu' | 'compose' | 'identity' | 'node' | 'nearby' | 'about' | 'invite' | {share: string} | {author: Entry}
+type Panel = 'card' | 'journal' | 'archive' | 'menu' | 'compose' | 'identity' | 'node' | 'nearby' | 'about' | 'invite' | {share: string} | {author: Entry}
 const zh: Text = a => a
 const en: Text = (_, b) => b
 
@@ -41,6 +42,7 @@ export function App({forumId}: {forumId: ForumId}) {
   const [searching, setSearching] = useState(false)
   const field = useRef<HTMLInputElement>(null)
   const [detail, setDetail] = useState(postId)
+  const [incoming, setIncoming] = useState<string>()
   const [panel, open] = useState<Panel | undefined>(()=>location.hash==='#/updates' ? 'journal' : undefined)
   const software = useSoftware(forum.info,panel==='about'||panel==='journal')
   const [welcomed, setWelcomed] = useState(false)
@@ -52,7 +54,17 @@ export function App({forumId}: {forumId: ForumId}) {
   }
   const ready = !!forum.who
   useEffect(() => {
+    const takeCard=()=>{
+      if (forumId!==PUBLIC || !location.hash.startsWith('#/carry/')) return false
+      setIncoming(location.hash)
+      history.replaceState(null,'',location.pathname+location.search)
+      setDetail(undefined)
+      open('card')
+      return true
+    }
+    takeCard()
     const route = () => {
+      if (takeCard()) return
       setDetail(postId())
       open(prev=>location.hash==='#/updates' ? 'journal' : prev==='journal' ? undefined : prev)
       setSearching(false)
@@ -264,7 +276,8 @@ export function App({forumId}: {forumId: ForumId}) {
     {panel === 'archive' && <Archive owner={forum.info?.shareKey} close={close}/>}
     {panel === 'identity' && <IdentityPanel forum={forum} close={close}/>}
     {panel === 'node' && <NodePanel forum={forum} close={close} nearby={() => open('nearby')}/>}
-    {panel === 'nearby' && <NearbyPanel forum={forum} close={close}/>}
+    {panel === 'nearby' && <NearbyPanel forum={forum} close={close} scan={shared?()=>{setIncoming(undefined);open('card')}:undefined}/>}
+    {panel === 'card' && <ReceiveCard forum={forum} initial={incoming} close={close}/>}
     {panel === 'about' && <AboutPanel software={software} offline={offline} close={close}/>}
     {panel === 'invite' && <SharePanel forum={forum} close={close}/>}
     {typeof panel === 'object' && ('share' in panel

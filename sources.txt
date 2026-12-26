@@ -76,6 +76,7 @@ scripts/devlog.mjs
 scripts/package.mjs
 scripts/release.mjs
 scripts/runtime.mjs
+shared/card.ts
 shared/download.ts
 shared/envelope.ts
 shared/events.ts
@@ -90,6 +91,7 @@ shared/release.ts
 shared/threads.ts
 sources.txt
 tests/browser/archive.spec.mjs
+tests/browser/card.spec.mjs
 tests/browser/commons.spec.mjs
 tests/browser/device.spec.mjs
 tests/browser/fixture.mjs
@@ -101,8 +103,10 @@ tests/browser/offline.spec.mjs
 tests/browser/relay.spec.mjs
 tests/browser/share.spec.mjs
 tests/browser/source.spec.mjs
+tests/browser/static-site.mjs
 tests/browser/update.spec.mjs
 tests/browser/updates-owner.spec.mjs
+tests/card.test.mjs
 tests/desktop.test.mjs
 tests/device-relays.test.mjs
 tests/device.test.mjs
@@ -129,6 +133,7 @@ tsconfig.web.json
 vite.config.mjs
 web/App.tsx
 web/archive.tsx
+web/card.tsx
 web/compose.tsx
 web/device-queue.ts
 web/device-relays.ts
@@ -145,6 +150,7 @@ web/nearby.tsx
 web/offline.ts
 web/pair.ts
 web/panels.tsx
+web/qr.tsx
 web/release-history.json
 web/releases.ts
 web/responsive.css

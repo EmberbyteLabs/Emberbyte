@@ -9,6 +9,7 @@ import { validAlias, type Entry } from '../shared/events.js'
 import { Software, type useSoftware } from './software'
 import type { Offline } from './offline'
 import { device, publicSite } from './mode'
+import { SendCard } from './card'
 import { exportBundle } from './local'
 import type { Forum } from './useForum'
 import { Avatar, CopyButton, Sheet, useText, type Text } from './ui'
@@ -176,8 +177,15 @@ export function SharePanel({forum,postId,close}:{forum:Forum;postId?:string;clos
     button.download = postId ? 'Emberbyte-post.png' : 'Emberbyte-join.png'
     button.click()
   }
+  const [card,setCard]=useState(false)
+  const entry=postId && forum.forumId===PUBLIC && forum.records.find(record=>record.id===postId)
+  const post=entry && entry.kind==='post' ? entry : undefined
+  if (card && post) return <Sheet title={t('离线帖码','Offline post')} close={close}>
+    <SendCard post={post} back={()=>setCard(false)}/>
+  </Sheet>
   return <Sheet title={postId?t('分享讨论','Share thread'):t('扫码加入论坛','Join by camera')} close={close}>
     <div className="stack">
+      {post && <button className="secondary" onClick={()=>setCard(true)}><QrCode/>{t('出示离线帖码','Show offline post')}</button>}
       {!permanent && forum.temporary && (forum.phase==='expired' || forum.phase==='offline') ?
         <p role="alert">{t('请连接原来的 Wi-Fi，重新扫描电脑上的二维码。','Join the original Wi-Fi and scan the current code on the computer.')}</p>
       : !permanent && unreachable ? <p role="alert">{t('本机节点未连接，请启动后重试。','Start the local node and try again.')}</p>
