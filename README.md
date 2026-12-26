@@ -7,7 +7,7 @@
 <p align="center"><strong>Emberbyte</strong> · 社区共建的去中心化论坛</p>
 
 <p align="center">
-  <a href="README.en.md">English</a> · <a href="#扫码加入">扫码加入</a> · <a href="#快速安装">安装</a> · <a href="docs/node.zh.md">自建节点</a>
+  <a href="README.en.md">English</a> · <a href="https://github.com/EmberbyteLabs/Emberbyte/releases/latest">下载运行包</a> · <a href="#扫码加入">扫码加入</a> · <a href="#快速安装">安装</a> · <a href="docs/node.zh.md">自建节点</a>
 </p>
 
 有人发帖讲述遭遇的不公，其他人补充证言、提出质疑或纠正事实。一次删帖，就可能让整段讨论消失。
@@ -37,13 +37,15 @@
 **想邀请身边的人？** 先在电脑上[启动论坛](#快速安装)，然后按以下步骤操作。
 
 1. 打开[本机论坛](http://127.0.0.1:4173/)，点 **扫码邀请 → 开启局域网分享**。
-2. 出示或保存二维码。分享期间保持电脑运行。手机直接从电脑加载网页，首次打开空白广场约需 120 KiB。若无法连接，请检查访客 Wi-Fi 或热点是否隔离了设备。
+2. 出示或保存二维码。分享期间保持电脑运行。手机直接从电脑加载网页，首次打开空白广场约需 126 KiB。若无法连接，请检查访客 Wi-Fi 或热点是否隔离了设备。
 3. 结束时点 **停止局域网分享**，旧码随即失效。再次开启会生成新码。已下载的副本仍在手机上，旧页面的待发记录不会自动传到新会话。
 
 > [!IMPORTANT]
 > **默认发言对全网公开。** 停止分享只会关闭扫码入口。请只在可信 Wi-Fi 下使用局域网分享。同一子网的持码者可以读帖、发言和转发链接。局域网 HTTP 未加密，不能防止窃听或网页被替换。手机身份仅在当前标签页会话中使用。长期使用请参考[安装到手机](#安装到手机)。
 
 ## 快速安装
+
+**直接运行**　从[正式发布页](https://github.com/EmberbyteLabs/Emberbyte/releases/latest)下载 `Emberbyte-0.2.0.zip`，将它解压到可写目录，打开 `Start.command`（macOS）或 `Start.cmd`（Windows）。Linux 在解压目录运行 `npm start`。核验安装包请参考[发布签名](docs/node.zh.md#验证正式安装包)。
 
 电脑需要 [Node.js](https://nodejs.org/) 22.12 或更高版本。建议使用受支持的 LTS 版本。首次从源码安装需要联网。
 
@@ -60,9 +62,8 @@ npm start
 网页默认只监听本机，节点会主动连接公共中继。中继能看到节点出口 IP，可能保存所有公开发言和互动。只想在离线环境试用时，先设置 `EMBER_NETWORK=local` 再启动。想在启动时直接开启局域网分享，把最后一条命令换成 `npm run share`。按 `Ctrl+C` 关闭节点。
 
 <details>
-<summary>已有运行包，或想从 ZIP 安装</summary>
+<summary>源码 ZIP 和启动提示</summary>
 
-- **运行包**　把 `Emberbyte-0.1.0.zip` 解压到可写的独立目录，运行 `npm start`。macOS 也可以打开 `Start.command`，Windows 可以打开 `Start.cmd`。
 - **GitHub 源码包**　从「Download ZIP」下载后解压，进入项目目录，从上面的 `npm ci` 开始运行。
 - **启动提示**　如果终端出现 SQLite 或 Ed25519 的实验性提示，请等到启动地址出现。
 
@@ -157,6 +158,7 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 npm run bundle
+npm run test:package
 ```
 
 `npm run bundle` 在 `release/` 输出含构建产物与源码的 ZIP 和 SHA-256 校验文件。校验值只能用来对比文件内容，需要从可信渠道获得。新增构建输入时同步更新 [sources.txt](sources.txt)，避免遗漏对应源码。请用虚构数据[反馈问题](https://github.com/EmberbyteLabs/Emberbyte/issues)，不要附带密钥、身份信息或真实聊天记录。

@@ -97,4 +97,6 @@ npm start
 
 发布者先运行 `npm run bundle`，再执行 `npm run release:sign -- /path/to/private-key`，私钥仅保存在仓库外。签名命令不会上传文件或覆盖已有公告。签名公告有效期为 180 天，同版续签只能延长同一份安装包的期限。丢失发布密钥会影响后续发版，请离线备份。版本检查使用单一发布公钥，尚未提供多签或自动轮换。
 
+正式发布之后可先用 `npm run release:check` 只读核对中继。只有在明确要公开发版时才运行 `npm run release:announce -- <公告ID>`，ID 取自 `npm run release:verify` 的最后一列。工具针对缺少副本的中继发送同一条已签公告，再用新连接回读。不要向公共中继发布测试数据。可用 `npm run test:package -- --signed` 验证两份干净安装在隔离中继里重建和传递签名包。
+
 新增源码或依赖构建文件时，把对应路径加入 [sources.txt](../sources.txt)，确认不包含个人信息，再运行 `npm run bundle`。在线节点通过 `/emberbyte-source.zip` 提供构建时打包的源码，通过 `/license.txt` 和 `/THIRD_PARTY.md` 提供许可声明。修改版也应提供其实际运行版本的对应源码。该 ZIP 不会替你验证首次打开的网页。

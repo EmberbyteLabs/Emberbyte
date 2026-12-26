@@ -39,6 +39,7 @@ public/apple-touch-icon.png
 public/icon-192.png
 public/icon-512.png
 public/maskable-512.png
+scripts/announce.mjs
 scripts/archive.mjs
 scripts/build-source.mjs
 scripts/build-transport.mjs
@@ -79,6 +80,7 @@ tests/peers.test.mjs
 tests/relay.mjs
 tests/relays.test.mjs
 tests/release.test.mjs
+tests/runtime.mjs
 tests/static.test.mjs
 tests/storage.test.mjs
 tsconfig.node.json

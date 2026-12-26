@@ -7,7 +7,7 @@
 <p align="center"><strong>Emberbyte</strong> · A forum anyone can host</p>
 
 <p align="center">
-  <a href="README.md">中文</a> · <a href="#scan-to-join">Scan to join</a> · <a href="#quick-start">Install</a> · <a href="docs/node.en.md">Host a node</a>
+  <a href="README.md">中文</a> · <a href="https://github.com/EmberbyteLabs/Emberbyte/releases/latest">Download</a> · <a href="#scan-to-join">Scan to join</a> · <a href="#quick-start">Install</a> · <a href="docs/node.en.md">Host a node</a>
 </p>
 
 Someone writes about an injustice they experienced. Others reply with eyewitness accounts, questions and corrections. Removing one post can erase the whole conversation.
@@ -37,13 +37,15 @@ Already have a QR code? Connect to the same Wi-Fi or hotspot, scan with your pho
 **Inviting people nearby?** [Start the forum](#quick-start) on your computer first.
 
 1. Open the [local forum](http://127.0.0.1:4173/) and choose **Invite → Start Wi-Fi sharing**.
-2. Show or save the code. Keep the computer running. A phone loads about 120 KiB of web assets from it on a first visit to an empty feed. If the link won’t open, check whether your guest Wi-Fi or hotspot isolates devices.
+2. Show or save the code. Keep the computer running. A phone loads about 126 KiB of web assets from it on a first visit to an empty feed. If the link won’t open, check whether your guest Wi-Fi or hotspot isolates devices.
 3. Select **Stop Wi-Fi sharing** to revoke the code. A new session gets a fresh code. Downloaded copies remain on phones. An old tab’s outbox stays separate from the next session.
 
 > [!IMPORTANT]
 > **Posts are public on the Internet by default.** Stopping Wi-Fi sharing only closes the invitation. Use a trusted network. Anyone on the subnet with the code can read, post and reshare the link. Local HTTP is unencrypted and cannot prevent eavesdropping or page substitution. Each phone gets a temporary identity for that tab session. For a persistent identity, see [Install on a phone](#install-on-a-phone).
 
 ## Quick start
+
+**Run the package** — Download `Emberbyte-0.2.0.zip` from [Releases](https://github.com/EmberbyteLabs/Emberbyte/releases/latest), extract it to a writable folder and open `Start.command` on macOS or `Start.cmd` on Windows. On Linux, run `npm start` inside the folder. See [Verify a release](docs/node.en.md#verify-a-release).
 
 Install [Node.js](https://nodejs.org/) 22.12 or later, preferably a supported LTS release. The first installation from source requires an internet connection.
 
@@ -60,9 +62,8 @@ Open **[http://127.0.0.1:4173](http://127.0.0.1:4173/)**. Your browser creates a
 The web server listens on loopback by default. The node makes outbound connections to public relays. They can see the node’s IP and may store posts and reactions. For an isolated trial, set `EMBER_NETWORK=local` before startup. To enable Wi-Fi sharing at startup, replace the last command with `npm run share`. Press `Ctrl+C` to stop the node.
 
 <details>
-<summary>Already have a ZIP file?</summary>
+<summary>Source ZIP and startup messages</summary>
 
-- **Runtime package** · Extract `Emberbyte-0.1.0.zip` into a separate writable directory and run `npm start`. You can also open `Start.command` on macOS or `Start.cmd` on Windows.
 - **GitHub source archive** · Extract the **Download ZIP** archive, open the project directory and run the commands above starting at `npm ci`.
 - **Startup messages** · If you see an experimental SQLite or Ed25519 warning, wait for the startup address to appear.
 
@@ -157,6 +158,7 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 npm run bundle
+npm run test:package
 ```
 
 `npm run bundle` creates a ZIP containing the runtime and source, plus a SHA-256 checksum, under `release/`. A checksum is useful for comparing copies when you have a trusted reference. Update [sources.txt](sources.txt) when adding build inputs, so downloads contain the corresponding source. Use fictional data when [reporting issues](https://github.com/EmberbyteLabs/Emberbyte/issues). Leave out keys, identifying information and real conversations.

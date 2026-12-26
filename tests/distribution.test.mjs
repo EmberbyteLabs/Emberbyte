@@ -15,6 +15,7 @@ import { releaseKind, wrap } from '../build/shared/envelope.js'
 import { bounded } from '../build/shared/download.js'
 import { lifetime, project } from '../build/shared/release.js'
 import { relay } from './relay.mjs'
+import { announce } from '../scripts/announce.mjs'
 
 const data = Buffer.from('test release bytes')
 const digest = bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -90,6 +91,18 @@ test('tampered local copies, invalid cached bytes and oversized streams fail clo
   assert.equal(await b.releases.github('0'.repeat(64)),false)
   await assert.rejects(bounded(new Response(new Uint8Array(500)),100),/Oversized/)
   await assert.rejects(bounded(new Response('x',{headers:{'Content-Length':'99999'}}),100),/unavailable/)
+})
+
+test('announcement requires an explicit send, is read back over a new connection and skips existing copies',async()=>{
+  const destination = await relay()
+  const announcement = proof()
+  try {
+    assert.equal(await announce(destination.url,announcement),'missing')
+    assert.equal(destination.received.length,0)
+    assert.equal(await announce(destination.url,announcement,true),'verified')
+    assert.equal(await announce(destination.url,announcement,true),'verified')
+    assert.deepEqual(destination.received,[announcement])
+  } finally { await destination.stop() }
 })
 
 test('one official proof bridges two relays without forwarding untrusted releases or ZIP bytes',async t=>{

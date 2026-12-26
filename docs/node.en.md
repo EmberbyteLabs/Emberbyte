@@ -97,4 +97,6 @@ Place the matching `Emberbyte-VERSION.zip` and `Emberbyte-VERSION.json` from the
 
 Build with `npm run bundle`, then run `npm run release:sign -- /path/to/private-key`. Keep the private key outside the repository. Signing neither uploads files nor overwrites an existing announcement. Proofs last 180 days. A renewal must retain the same version and archive digest. Back up the key offline. The current model uses a single publisher key without threshold signing or automatic key rotation.
 
+After release, use `npm run release:check` for a read-only relay check. Only for a deliberate public release, run `npm run release:announce -- <announcement-id>` using the final field from `npm run release:verify`. The tool submits the same signed announcement to relays missing it and reads back with a new connection. Keep test traffic off public relays. Run `npm run test:package -- --signed` to verify reproduction and delivery between clean installations on an isolated relay.
+
 When adding source files or build inputs, list them in [sources.txt](../sources.txt), review for personal information and run `npm run bundle`. Live nodes serve the build’s source at `/emberbyte-source.zip`, and notices at `/license.txt` and `/THIRD_PARTY.md`. Modified deployments should offer their own corresponding source. The archive cannot authenticate a first visit to an untrusted site.

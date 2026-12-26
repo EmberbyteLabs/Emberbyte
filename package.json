@@ -1,6 +1,6 @@
 {
   "name": "emberbyte",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,9 +14,12 @@
     "build:web": "npm run check && vite build && node scripts/build-source.mjs && node scripts/build-worker.mjs",
     "build": "npm run build:node && npm run build:web",
     "test:e2e": "node --experimental-sqlite node_modules/@playwright/test/cli.js test",
+    "test:package": "node tests/runtime.mjs",
     "bundle": "npm run build && node scripts/package.mjs",
     "release:sign": "node scripts/release.mjs sign",
     "release:verify": "node scripts/release.mjs verify",
+    "release:check": "node --experimental-sqlite scripts/release.mjs check",
+    "release:announce": "node --experimental-sqlite scripts/release.mjs announce",
     "share": "node --experimental-sqlite build/node/main.js --share"
   },
   "devDependencies": {
