@@ -19,7 +19,7 @@ const interval = Number(process.env.EMBER_SYNC_MS ?? 10000)
 if (!Number.isSafeInteger(interval) || interval < 1000 || interval > 3600000) throw new Error('Invalid EMBER_SYNC_MS')
 
 mkdirSync(directory, {recursive: true, mode: 0o700})
-const store = new Store(join(directory, 'forum.sqlite'), limit)
+const store = new Store(join(directory, 'forum.sqlite'), limit, process.env.EMBER_KEY_FILE || undefined)
 const peers = connectPeers(store, origins, interval)
 const cert = process.env.EMBER_TLS_CERT
 const key = process.env.EMBER_TLS_KEY

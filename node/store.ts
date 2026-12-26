@@ -1,5 +1,6 @@
-import { randomUUID } from 'node:crypto'
+import { randomUUID, type KeyObject } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
+import { storageKey, seal, unseal } from './storage-key.js'
 import { batchSize, verifyBatch, type Entry } from '../shared/events.js'
 
 export class CapacityError extends Error {}
@@ -9,15 +10,31 @@ export class Store {
   readonly id: string
   readonly db: DatabaseSync
 
-  constructor(file: string, private readonly maxEntries = 20000) {
+  private readonly key: KeyObject
+
+  constructor(file: string, private readonly maxEntries = 20000, keyFile?: string) {
+    this.key = storageKey(file, keyFile)
     this.db = new DatabaseSync(file)
     this.db.exec('PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL')
     this.db.exec([
       'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-      'CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, data TEXT NOT NULL)'
+      'CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, data BLOB NOT NULL)'
     ].join(';\n'))
     this.db.prepare("INSERT OR IGNORE INTO settings VALUES ('id', ?)").run(randomUUID())
     this.id = this.db.prepare("SELECT value FROM settings WHERE key='id'").get()!.value as string
+    try {
+      const check = this.db.prepare("SELECT value FROM settings WHERE key='storage-v1'").get()
+      if (check) {
+        if (unseal(this.key, this.id, 'storage-v1', check.value) !== 'emberbyte') throw new Error()
+      } else {
+        if (this.count) throw new Error()
+        const marker = seal(this.key, this.id, 'storage-v1', 'emberbyte')
+        this.db.prepare("INSERT INTO settings VALUES ('storage-v1', ?)").run(marker)
+      }
+    } catch {
+      this.db.close()
+      throw new Error('Storage verification failed. Check the database format and its original node key.')
+    }
   }
 
   get count() {
@@ -25,9 +42,10 @@ export class Store {
   }
 
   page(after: number) {
-    const rows = this.db.prepare('SELECT data FROM events WHERE seq > ? ORDER BY seq LIMIT ?')
+    const rows = this.db.prepare('SELECT id, data FROM events WHERE seq > ? ORDER BY seq LIMIT ?')
       .all(after, batchSize + 1)
-    const events: Entry[] = rows.slice(0, batchSize).map(r => JSON.parse(String(r.data)))
+    const events: Entry[] = rows.slice(0, batchSize).map(row =>
+      JSON.parse(unseal(this.key, this.id, String(row.id), row.data)))
     return { nodeId: this.id, cursor: after + events.length, more: rows.length > batchSize, events }
   }
 
@@ -37,7 +55,10 @@ export class Store {
     this.db.exec('BEGIN IMMEDIATE')
     try {
       let added = 0
-      for (const event of events) added += Number(insert.run(event.id, JSON.stringify(event)).changes)
+      for (const event of events) {
+        const sealed = seal(this.key, this.id, event.id, JSON.stringify(event))
+        added += Number(insert.run(event.id, sealed).changes)
+      }
       if (added && this.count > this.maxEntries) throw new CapacityError('Node full')
       this.db.exec('COMMIT')
       return { nodeId: this.id, added }
