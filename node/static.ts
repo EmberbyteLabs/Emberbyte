@@ -17,7 +17,9 @@ export function appFiles(root: string): AppHandler | undefined {
       if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue
       const path = join(folder,entry.name)
       const key = prefix + '/' + entry.name
-      const type = mime.get(extname(entry.name))
+      const type = key === '/emberbyte-source.zip' ? 'application/zip'
+        : key === '/license.txt' || key === '/THIRD_PARTY.md' ? 'text/plain; charset=utf-8'
+        : mime.get(extname(entry.name))
       if (entry.isDirectory()) collect(path, key)
       else if (entry.isFile() && type) files.set(key, {type, bytes:readFileSync(path)})
     }

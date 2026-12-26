@@ -142,7 +142,15 @@ export function AboutPanel({close,offline}:{close:()=>void;offline:Offline}) {
       <p role="status">{offline.available ? t('已可离线打开','Ready to open offline')
         : offline.failed ? t('当前环境未能启用离线访问','Offline access unavailable') : t('正在准备离线文件…','Preparing offline files…')}</p>
       {offline.prompt && <button className="primary" onClick={offline.prompt}><ArrowDownToLine/>{t('安装应用','Install app')}</button>}
-      <a href="https://github.com/EmberbyteLabs/Emberbyte" target="_blank" rel="noreferrer">{t('查看源代码和运行说明 ↗','Source and instructions ↗')}</a>
+      <hr/>
+      <h3>Emberbyte · AGPL-3.0-only</h3>
+      <p>{t('© 2026 EmberbyteLabs。按 GNU AGPL 第 3 版提供，不附带担保。可从在线节点下载对应源码。','© 2026 EmberbyteLabs. Provided under GNU AGPL v3 only, without warranty. Source is available from this node when online.')}</p>
+      <a href="/emberbyte-source.zip" download>{t('下载此节点的源码（ZIP）','Download this node’s source (ZIP)')}</a>
+      <div className="hrow">
+        <a href="/license.txt" target="_blank" rel="noreferrer">{t('许可证','License')}</a>
+        <a href="/THIRD_PARTY.md" target="_blank" rel="noreferrer">{t('第三方声明','Third-party notices')}</a>
+        <a href="https://github.com/EmberbyteLabs/Emberbyte" target="_blank" rel="noreferrer">GitHub ↗</a>
+      </div>
     </div>
   </Sheet>
 }
